@@ -6,8 +6,8 @@ const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin", "lat
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Comments MD",
-  description: "AI-first document collaboration on Markdown files, with GitHub as the source of truth.",
+  title: "RemarkMD",
+  description: "Review, comentarii și colaborare pe documente Markdown, pentru oameni și agenți AI. GitHub e sursa adevărului.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

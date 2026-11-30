@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { encPath, gh, handle, HttpError, repoPath, requireToken } from "@/lib/github";
-import { POINTER_MARK, POINTER_MD, RULES_MD, RULES_PATH } from "@/lib/rules";
+import { OLD_POINTERS, POINTER_MARK, POINTER_MD, RULES_MARK_RE, RULES_MD, RULES_PATH, RULES_VERSION } from "@/lib/rules";
 
 type File = { content: string; sha: string } | null;
 
@@ -30,10 +30,18 @@ async function status(token: string, base: string, branch: string) {
     getFile(token, base, "AGENTS.md", branch),
     getFile(token, base, "CLAUDE.md", branch),
   ]);
+  // Our rules file, in an older version: safe to replace. A file without our
+  // mark was written by someone else and is never overwritten.
+  const version = rules ? RULES_MARK_RE.exec(rules.content)?.[1] : undefined;
+  const outdated = Boolean(version && version !== RULES_VERSION);
+  const pointer = (f: File) => Boolean(f?.content.includes(POINTER_MARK));
+  const oldPointer = (f: File) => OLD_POINTERS.some((o) => f?.content.includes(o));
   return {
     files: { rules, agents, claude },
-    installed: Boolean(rules) && (Boolean(agents?.content.includes(POINTER_MARK)) || Boolean(claude?.content.includes(POINTER_MARK))),
+    installed: Boolean(rules) && !outdated && (pointer(agents) || pointer(claude)) && !oldPointer(agents) && !oldPointer(claude),
     rules: Boolean(rules),
+    outdated: outdated || oldPointer(agents) || oldPointer(claude),
+    canReplaceRules: outdated,
   };
 }
 
@@ -41,7 +49,7 @@ export const GET = handle(async (req: NextRequest) => {
   const token = await requireToken();
   const q = req.nextUrl.searchParams;
   const s = await status(token, repoPath(q.get("owner"), q.get("repo")), q.get("branch") ?? "main");
-  return Response.json({ installed: s.installed, rules: s.rules, path: RULES_PATH });
+  return Response.json({ installed: s.installed, rules: s.rules, outdated: s.outdated, path: RULES_PATH });
 });
 
 /**
@@ -52,14 +60,23 @@ export const POST = handle(async (req: NextRequest) => {
   const token = await requireToken();
   const { owner, repo, branch } = (await req.json()) as { owner: string; repo: string; branch: string };
   const base = repoPath(owner, repo);
-  const { files } = await status(token, base, branch);
+  const { files, canReplaceRules } = await status(token, base, branch);
   const changed: string[] = [];
 
   if (!files.rules) {
-    await putFile(token, base, RULES_PATH, branch, RULES_MD, null, `docs: add ${RULES_PATH} (rules for AI agents reading comments)`);
+    await putFile(token, base, RULES_PATH, branch, RULES_MD, null, `docs: add ${RULES_PATH} (rules for AI agents working with comments)`);
+    changed.push(RULES_PATH);
+  } else if (canReplaceRules) {
+    await putFile(token, base, RULES_PATH, branch, RULES_MD, files.rules.sha, `docs: update ${RULES_PATH} to v${RULES_VERSION} (add, reply, resolve as an agent)`);
     changed.push(RULES_PATH);
   }
   for (const [path, file] of [["AGENTS.md", files.agents], ["CLAUDE.md", files.claude]] as const) {
+    const old = OLD_POINTERS.find((o) => file?.content.includes(o));
+    if (file && old) {
+      await putFile(token, base, path, branch, file.content.replace(old, POINTER_MD), file.sha, `docs: update the ${RULES_PATH} pointer in ${path}`);
+      changed.push(path);
+      continue;
+    }
     if (file?.content.includes(POINTER_MARK)) continue;
     const content = file
       ? `${file.content.replace(/\s*$/, "")}\n\n${POINTER_MD}`

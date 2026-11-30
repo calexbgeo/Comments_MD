@@ -43,8 +43,10 @@ Rules for AI agents and tools:
 - <span data-mdc="ID"></span> and <span data-mdc-end="ID"></span> in the text are invisible anchors:
   the text between them is what thread ID refers to. Ignore them when reading. When editing, keep them
   around the text they mark (never rename or reorder them); deleting the anchored text is allowed.
-- Reply: append {"id","author","at","body"} to the thread's "comments" (author "agent:<name>", at = ISO 8601).
-- Resolve: set "resolved": true, "resolvedBy", "resolvedAt". Reopen: set "resolved": false.
+- Agents always write as author "agent:<name>" (e.g. "agent:claude"); the app shows it with an AI tag.
+- Reply: append {"id","author","authorName","at","body"} to the thread's "comments" (at = ISO 8601 with timezone).
+- New comment: wrap the text in both anchors with a new id and add a thread {"id","quote","resolved": false,"comments"}.
+- Resolve: set "resolved": true, "resolvedBy": "agent:<name>", "resolvedAt". Reopen: set "resolved": false.
 - Keep valid JSON. Inside strings write < as \\u003c and > as \\u003e.
 - Spec: ${SPEC_URL}`;
 

@@ -1,4 +1,4 @@
-# Bun venit în Comments MD
+# Bun venit în RemarkMD
 
 Acesta este un document de test. Selectează orice text de mai jos și apasă butonul 💬 din dreapta ca să lași un comentariu.
 

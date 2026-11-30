@@ -134,7 +134,7 @@ h1.title { font-size: 22px; margin: 0 0 16px; }
 .comment + .comment { margin-top: 10px; padding-top: 10px; border-top: 1px solid #eef0f3; }
 .comment .who { display: flex; align-items: baseline; gap: 6px; }
 .comment .who b { font-weight: 600; }
-.comment .who .agent { font-size: 11px; padding: 0 5px; border-radius: 8px; background: #f3e8fd; color: #8430ce; }
+.comment .who .agent, .thread .agent { font-size: 11px; padding: 0 5px; border-radius: 8px; background: #f3e8fd; color: #8430ce; }
 .comment .when { font-size: 12px; color: var(--muted); }
 .comment .body { white-space: pre-wrap; margin-top: 2px; }
 .thread textarea { margin-top: 8px; min-height: 60px; resize: vertical; }
@@ -198,3 +198,20 @@ ul.tree { list-style: none; margin: 0; padding: 0; }
 .tree-row .count { font-size: 12px; }
 .tree-row .newin { visibility: hidden; height: 22px; }
 .tree-row:hover .newin { visibility: visible; }
+
+/* ---------- start page ---------- */
+.landing { max-width: 880px; margin: 0 auto; padding: 56px 16px 48px; }
+.landing .hero { text-align: center; margin-bottom: 36px; }
+.landing .hero h1 { margin: 0; font-size: 44px; font-weight: 700; letter-spacing: -0.02em; }
+.landing .hero .lead { margin: 10px auto 0; max-width: 520px; font-size: 18px; color: var(--muted); text-wrap: balance; }
+.landing .features {
+  list-style: none; margin: 0 0 32px; padding: 0;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px;
+}
+.landing .features li {
+  display: flex; flex-direction: column; gap: 4px;
+  background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px;
+  font-size: 14px;
+}
+.landing .features .icon { font-size: 22px; }
+.landing .page { margin: 0 auto; padding: 0; }

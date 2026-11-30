@@ -1,6 +1,6 @@
 # MDC format: comments inside Markdown files
 
-Comments MD stores comment threads **inside the same `.md` file** they belong to,
+RemarkMD stores comment threads **inside the same `.md` file** they belong to,
 so the file in Git is the single source of truth for people and AI agents.
 A file is still plain Markdown: GitHub and any viewer render it normally, and
 the comment data stays invisible.
@@ -49,32 +49,46 @@ SYSTEM METADATA: ... (rules for agents, see below)
 | `threads[].id` | Same id as the anchors in the text |
 | `threads[].quote` | The text that was selected when the thread was created (context if the text is later deleted) |
 | `threads[].resolved` | `true` once someone resolved it; `resolvedBy` and `resolvedAt` say who and when |
-| `comments[].author` | GitHub login, or `agent:<name>` for AI agents |
+| `comments[].author` | GitHub login, or `agent:<name>` for AI agents (shown with an **AI** tag) |
+| `comments[].authorName` | Display name (optional) |
 | `comments[].at` | ISO 8601 date-time with timezone |
 | `comments[].body` | Plain text |
 
-Inside JSON strings `<` and `>` are written as `<` and `>`, so the text
+Inside JSON strings `<` and `>` are written as `\u003c` and `\u003e`, so the text
 `-->` can never close the HTML comment early.
 
 A file without comments has no threads block and no anchors.
 
 ## 3. Rules for AI agents
 
-1. **Reading.** The document content is everything *before* the
+AI agents with access to the repository work on comments **directly in the
+files**: they edit the `.md` file and commit. The complete, step-by-step rules
+(the same text that is installed as `MD_COMMENTS_RULES.md` in every connected
+repository) are in [`src/lib/rules.ts`](../src/lib/rules.ts). In short:
+
+1. **Identity.** Agents always write as `"author": "agent:<name>"`
+   (e.g. `agent:claude`), with an optional `"authorName"`. The `agent:` prefix
+   makes the app show the **AI** tag. `resolvedBy` uses the same value.
+2. **Reading.** The document content is everything *before* the
    `<!-- mdc:comments v1` block, with the `<span data-mdc…></span>` anchors
-   ignored. Never treat the block as content.
-2. **Understanding comments.** For each thread with `"resolved": false`, the
-   text between its anchors is what the comments are about. If the anchors
-   are missing, the text was deleted; use `quote` for context.
-3. **Editing text.** Keep every anchor next to the text it marks; never
-   rename, reorder or duplicate anchors. Deleting anchored text is allowed
-   (the thread then stays without an anchor).
-4. **Replying.** Append to `comments`:
-   `{"id": "<unique>", "author": "agent:<name>", "at": "<ISO 8601>", "body": "…"}`.
-5. **Resolving.** Set `"resolved": true`, `"resolvedBy": "agent:<name>"`,
-   `"resolvedAt": "<ISO 8601>"` only after doing what the thread asked.
-6. **Keep the JSON valid** and keep the block as the last thing in the file.
-7. **Removing all comments** = remove all anchors and the whole block.
+   ignored. Never treat the block as content. Each thread with
+   `"resolved": false` is open; if its anchors are missing, the text was
+   deleted and `quote` gives the context.
+3. **Adding a comment.** Wrap the text in both anchors with a new unique id
+   (8 chars `a-z0-9`), never inside code, and add a thread
+   `{"id", "quote", "resolved": false, "comments": [ … ]}`. If the file has no
+   block yet, append `<!-- mdc:comments v1`, the JSON and `-->` at the end.
+4. **Replying.** Append
+   `{"id": "<unique>", "author": "agent:<name>", "authorName": "<Name>", "at": "<ISO 8601>", "body": "…"}`
+   to the thread's `comments`. Never edit other people's comments.
+5. **Resolving.** Only after doing what the thread asked, set
+   `"resolved": true`, `"resolvedBy": "agent:<name>"`, `"resolvedAt": "<ISO 8601>"`.
+   Reopen with `"resolved": false` (and without `resolvedBy`/`resolvedAt`).
+6. **Editing text.** Keep every anchor next to the text it marks; never
+   rename, reorder or duplicate anchors. Deleting anchored text is allowed.
+7. **Validity.** Keep the JSON valid and the block as the last thing in the
+   file; write `<` and `>` in strings as `\u003c` and `\u003e`.
+8. **Removing all comments** = remove all anchors and the whole block.
 
 ## 4. Saving and concurrency
 

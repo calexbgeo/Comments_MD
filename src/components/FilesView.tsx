@@ -30,10 +30,10 @@ export function FilesView({ owner, repo, branch: branchParam }: { owner: string;
   useEffect(() => { load(); }, [load]);
 
   // Rules for AI agents in the repo (MD_COMMENTS_RULES.md + pointers)
-  const [rules, setRules] = useState<{ installed: boolean } | null>(null);
+  const [rules, setRules] = useState<{ installed: boolean; outdated?: boolean } | null>(null);
   useEffect(() => {
     if (!branch || !info?.canPush) return;
-    api<{ installed: boolean }>(`/api/rules?${qs({ owner, repo, branch })}`).then(setRules, () => setRules(null));
+    api<{ installed: boolean; outdated?: boolean }>(`/api/rules?${qs({ owner, repo, branch })}`).then(setRules, () => setRules(null));
   }, [owner, repo, branch, info?.canPush]);
 
   async function installRules() {
@@ -91,8 +91,10 @@ export function FilesView({ owner, repo, branch: branchParam }: { owner: string;
         )}
         {rules && !rules.installed && (
           <div className="banner info row" style={{ justifyContent: "space-between" }}>
-            <span>Repo-ul nu are încă regulile pentru agenți AI despre cum se citesc comentariile.</span>
-            <button className="btn small" onClick={installRules} disabled={busy}>Adaugă regulile</button>
+            <span>{rules.outdated
+              ? "Regulile pentru agenți AI din repo sunt dintr-o versiune mai veche. Versiunea nouă îi învață să adauge, să răspundă la și să rezolve comentarii."
+              : "Repo-ul nu are încă regulile pentru agenți AI despre cum lucrează cu comentariile."}</span>
+            <button className="btn small" onClick={installRules} disabled={busy}>{rules.outdated ? "Actualizează regulile" : "Adaugă regulile"}</button>
           </div>
         )}
         <div className="card">

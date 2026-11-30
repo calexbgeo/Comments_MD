@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api, loadProjects, parseRepoInput, saveProjects, useMe, type Project } from "@/lib/client";
 import { TopBar } from "./TopBar";
-import { Login } from "./Login";
+import { Landing } from "./Landing";
 import { RepoPicker, type AccessibleRepo } from "./RepoPicker";
 
 type RepoInfo = { fullName: string; defaultBranch: string; canPush: boolean; private: boolean };
@@ -24,7 +24,7 @@ export function Home({ error }: { error?: string }) {
   useEffect(() => setProjects(loadProjects()), []);
 
   if (!me) return <TopBar me={null} />;
-  if (!me.user) return (<><TopBar me={me} /><Login me={me} error={error} /></>);
+  if (!me.user) return (<><TopBar me={me} /><Landing me={me} error={error} /></>);
 
   /** Save the project locally and (optionally) install the agent rules in the repo. */
   async function connect(info: RepoInfo, branchName: string) {

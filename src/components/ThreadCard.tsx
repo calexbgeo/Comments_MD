@@ -57,7 +57,9 @@ export function ThreadCard({ thread, anchored, active, canWrite, busy, onActivat
       ))}
       {thread.resolved && (
         <div className="when" style={{ marginTop: 8, color: "var(--ok)" }}>
-          ✓ Rezolvat{thread.resolvedBy ? ` de ${thread.resolvedBy}` : ""}{thread.resolvedAt ? ` · ${fmtDate(thread.resolvedAt)}` : ""}
+          ✓ Rezolvat{thread.resolvedBy ? ` de ${thread.resolvedBy.replace(/^agent:/, "")}` : ""}
+          {thread.resolvedBy?.startsWith("agent:") && <span className="agent">AI</span>}
+          {thread.resolvedAt ? ` · ${fmtDate(thread.resolvedAt)}` : ""}
         </div>
       )}
       {canWrite && !thread.resolved && (

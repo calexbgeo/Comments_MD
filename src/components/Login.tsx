@@ -23,8 +23,7 @@ export function Login({ me, error }: { me: Me; error?: string }) {
   return (
     <div className="page" style={{ maxWidth: 480 }}>
       <div className="card">
-        <h1 className="title">Comments MD</h1>
-        <p className="muted">Comentarii ca în Google Docs pe fișiere Markdown. Tot ce scrii ajunge ca commit în GitHub.</p>
+        <h2 style={{ margin: "0 0 12px", fontSize: 17 }}>Intră în cont</h2>
         {err && <div className="banner">{err}</div>}
         {me.oauthEnabled && (
           <a className="btn primary" href="/api/auth/login" style={{ width: "100%", justifyContent: "center", height: 40 }}>

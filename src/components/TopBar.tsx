@@ -10,7 +10,7 @@ export function TopBar({ me, crumbs }: { me: Me | null; crumbs?: ReactNode }) {
   }
   return (
     <header className="topbar">
-      <Link href="/" className="brand">💬 Comments MD</Link>
+      <Link href="/" className="brand">💬 RemarkMD</Link>
       {crumbs && <nav className="crumbs">{crumbs}</nav>}
       <div className="spacer" />
       {me?.user && (
