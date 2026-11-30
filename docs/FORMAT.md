@@ -63,7 +63,7 @@ A file without comments has no threads block and no anchors.
 
 AI agents with access to the repository work on comments **directly in the
 files**: they edit the `.md` file and commit. The complete, step-by-step rules
-(the same text that is installed as `MD_COMMENTS_RULES.md` in every connected
+(the same text that is installed as `REMARKMD_RULES.md` in every connected
 repository) are in [`src/lib/rules.ts`](../src/lib/rules.ts). In short:
 
 1. **Identity.** Agents always write as `"author": "agent:<name>"`

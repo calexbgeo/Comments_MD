@@ -5,8 +5,10 @@
  */
 import { SPEC_URL } from "./mdc";
 
-export const RULES_PATH = "MD_COMMENTS_RULES.md";
-export const RULES_VERSION = "2";
+export const RULES_PATH = "REMARKMD_RULES.md";
+/** Names the rules file had in earlier versions; migrated to RULES_PATH on update. */
+export const OLD_RULES_PATHS = ["MD_COMMENTS_RULES.md"];
+export const RULES_VERSION = "3";
 const RULES_MARK = `<!-- mdc-rules v${RULES_VERSION} -->`;
 /** Matches the first line of any version of our rules file. */
 export const RULES_MARK_RE = /^<!-- mdc-rules v(\d+) -->/;
@@ -181,20 +183,23 @@ node -e 'const s=require("fs").readFileSync(process.argv[1],"utf8");const m=/<!-
 Only when explicitly asked: remove every anchor and the whole threads block.
 `;
 
-export const POINTER_MD = `${POINTER_MARK}
+const pointerFor = (path: string) => `${POINTER_MARK}
 ## Comments in Markdown files (RemarkMD)
 
 Markdown files in this repository may contain review comments (RemarkMD).
 Before reading or editing any \`.md\` file, and to add, reply to or resolve
-comments as an AI agent, follow the rules in [${RULES_PATH}](${RULES_PATH}).
+comments as an AI agent, follow the rules in [${path}](${path}).
 `;
+
+export const POINTER_MD = pointerFor(RULES_PATH);
 
 /** Pointer texts written by earlier versions, replaced on update. */
 export const OLD_POINTERS = [
+  ...OLD_RULES_PATHS.map(pointerFor),
   `${POINTER_MARK}
 ## Comments in Markdown files (Comments MD)
 
 Markdown files in this repository may contain review comments added with Comments MD.
-Before reading or editing any \`.md\` file, follow the rules in [${RULES_PATH}](${RULES_PATH}).
+Before reading or editing any \`.md\` file, follow the rules in [MD_COMMENTS_RULES.md](MD_COMMENTS_RULES.md).
 `,
 ];

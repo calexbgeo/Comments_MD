@@ -12,7 +12,7 @@ comentariile, răspunde la ele și le pot rezolva direct în fișiere.
 ### Proiecte (repo-uri GitHub)
 - **Connect / Add Project**: conectezi orice repo GitHub la care ai acces, scriind `owner/repo` sau lipind linkul. Poți alege și un branch.
 - **Repo-uri publice și private**: aplicația vede exact ce permite token-ul tău.
-- **Regulile pentru agenți se instalează automat** la conectare. Se creează `MD_COMMENTS_RULES.md` și se adaugă o referință în `AGENTS.md` și `CLAUDE.md`, ca orice agent care lucrează în repo să știe cum să interpreteze comentariile.
+- **Regulile pentru agenți se instalează automat** la conectare. Se creează `REMARKMD_RULES.md` și se adaugă o referință în `AGENTS.md` și `CLAUDE.md`, ca orice agent care lucrează în repo să știe cum să interpreteze comentariile.
 - **Lista documentelor**: toate fișierele `.md` din repo. Poți crea și un document nou.
 
 ### Comentarii ca în Google Docs
@@ -40,7 +40,7 @@ comentariile, răspunde la ele și le pot rezolva direct în fișiere.
 - Comentariile stau **în același fișier `.md`**: ancore invizibile în text și un bloc JSON la final, invizibil la randare, inclusiv pe GitHub.
 - Agenții care au acces la codul din repo lucrează **direct în fișiere**: **adaugă comentarii noi**, **răspund** și **rezolvă** thread-uri, apoi fac commit.
 - Tot ce scrie un agent apare cu autorul `agent:<nume>` și cu eticheta **AI** în aplicație.
-- Formatul e documentat în [`docs/FORMAT.md`](docs/FORMAT.md) și în `MD_COMMENTS_RULES.md`, care se adaugă în fiecare repo conectat. Dacă un repo are regulile dintr-o versiune mai veche, aplicația oferă butonul **Actualizează regulile**.
+- Formatul e documentat în [`docs/FORMAT.md`](docs/FORMAT.md) și în `REMARKMD_RULES.md`, care se adaugă în fiecare repo conectat. Dacă un repo are regulile dintr-o versiune mai veche, aplicația oferă butonul **Actualizează regulile**.
 
 ---
 
@@ -78,7 +78,7 @@ Apasă **🕘 Istoric versiuni**, alege o versiune ca s-o vezi și, dacă vrei, 
 
 ### 6. Lucrează cu agenți AI
 Cere-i agentului (de exemplu Claude Code) să lucreze pe repo: *„Citește comentariile deschise din docs/plan.md și rezolvă-le”*.
-Agentul găsește regulile în `MD_COMMENTS_RULES.md`, răspunde în thread ca `agent:<nume>` și marchează ce a rezolvat.
+Agentul găsește regulile în `REMARKMD_RULES.md`, răspunde în thread ca `agent:<nume>` și marchează ce a rezolvat.
 Poate și să lase comentarii noi, de exemplu: *„Fă review la docs/plan.md și lasă comentarii unde vezi probleme”*.
 Apasă **↻ Refresh** în aplicație ca să-i vezi răspunsurile.
 

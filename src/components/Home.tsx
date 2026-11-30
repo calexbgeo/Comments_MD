@@ -134,7 +134,7 @@ export function Home({ error }: { error?: string }) {
           )}
           <label className="row muted" style={{ fontSize: 13, gap: 6, marginTop: 10 }}>
             <input type="checkbox" checked={addRules} onChange={(e) => setAddRules(e.target.checked)} />
-            Adaugă în repo regulile pentru agenți AI (<code>MD_COMMENTS_RULES.md</code> + o referință în <code>AGENTS.md</code> și <code>CLAUDE.md</code>)
+            Adaugă în repo regulile pentru agenți AI (<code>REMARKMD_RULES.md</code> + o referință în <code>AGENTS.md</code> și <code>CLAUDE.md</code>)
           </label>
         </div>
       </div>

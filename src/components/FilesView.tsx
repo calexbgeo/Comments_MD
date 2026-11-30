@@ -29,7 +29,7 @@ export function FilesView({ owner, repo, branch: branchParam }: { owner: string;
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { load(); }, [load]);
 
-  // Rules for AI agents in the repo (MD_COMMENTS_RULES.md + pointers)
+  // Rules for AI agents in the repo (REMARKMD_RULES.md + pointers)
   const [rules, setRules] = useState<{ installed: boolean; outdated?: boolean } | null>(null);
   useEffect(() => {
     if (!branch || !info?.canPush) return;
