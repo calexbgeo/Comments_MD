@@ -35,7 +35,9 @@ code, pre, textarea.mono { font-family: var(--font-geist-mono), ui-monospace, mo
   height: 52px; padding: 0 16px;
   background: var(--paper); border-bottom: 1px solid var(--line);
 }
-.topbar .brand { font-weight: 650; color: var(--ink); }
+.topbar .brand { display: flex; align-items: center; gap: 8px; font-weight: 650; color: var(--ink); }
+.topbar .brand img { display: block; }
+.topbar .brand:hover { text-decoration: none; }
 .topbar .crumbs { display: flex; gap: 6px; align-items: center; color: var(--muted); min-width: 0; }
 .topbar .crumbs a { color: var(--muted); }
 .topbar .crumbs .cur { color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -202,6 +204,7 @@ ul.tree { list-style: none; margin: 0; padding: 0; }
 /* ---------- start page ---------- */
 .landing { max-width: 880px; margin: 0 auto; padding: 56px 16px 48px; }
 .landing .hero { text-align: center; margin-bottom: 36px; }
+.landing .hero .logo { display: block; margin: 0 auto 12px; }
 .landing .hero h1 { margin: 0; font-size: 44px; font-weight: 700; letter-spacing: -0.02em; }
 .landing .hero .lead { margin: 10px auto 0; max-width: 520px; font-size: 18px; color: var(--muted); text-wrap: balance; }
 .landing .features {

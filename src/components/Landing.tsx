@@ -29,6 +29,8 @@ export function Landing({ me, error }: { me: Me; error?: string }) {
   return (
     <main className="landing">
       <section className="hero">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="logo" src="/logo.png" alt="" width={120} height={120} />
         <h1>RemarkMD</h1>
         <p className="lead">Review, comentarii și colaborare pe documente Markdown, pentru oameni și pentru agenți AI.</p>
       </section>
