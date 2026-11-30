@@ -34,6 +34,7 @@ export function Landing({ me, error }: { me: Me; error?: string }) {
         <h1>RemarkMD</h1>
         <p className="lead">Review, comentarii și colaborare pe documente Markdown, pentru oameni și pentru agenți AI.</p>
       </section>
+      <Login me={me} error={error} />
       <ul className="features">
         {FEATURES.map((f) => (
           <li key={f.title}>
@@ -59,7 +60,6 @@ export function Landing({ me, error }: { me: Me; error?: string }) {
         </ul>
         <p className="muted example">De exemplu: <i>„Fă review la docs/plan.md și lasă comentarii unde vezi probleme.”</i></p>
       </section>
-      <Login me={me} error={error} />
     </main>
   );
 }
