@@ -30,6 +30,27 @@ export function FilesView({ owner, repo, branch: branchParam }: { owner: string;
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { load(); }, [load]);
 
+  // Rules for AI agents in the repo (MD_COMMENTS_RULES.md + pointers)
+  const [rules, setRules] = useState<{ installed: boolean } | null>(null);
+  useEffect(() => {
+    if (!branch || !info?.canPush) return;
+    api<{ installed: boolean }>(`/api/rules?${qs({ owner, repo, branch })}`).then(setRules, () => setRules(null));
+  }, [owner, repo, branch, info?.canPush]);
+
+  async function installRules() {
+    setBusy(true);
+    setErr(undefined);
+    try {
+      await api("/api/rules", { method: "POST", body: JSON.stringify({ owner, repo, branch }) });
+      setRules({ installed: true });
+      load();
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const docHref = (path: string) => `/p/${owner}/${repo}/doc?${qs({ path, branch: branch! })}`;
 
   async function create(e: React.FormEvent) {
@@ -61,6 +82,12 @@ export function FilesView({ owner, repo, branch: branchParam }: { owner: string;
         {(repoErr || err) && <div className="banner">{repoErr || err}</div>}
         {info && !info.canPush && (
           <div className="banner info">Poți citi documentele, dar nu ai drept de scriere în acest repo, deci nu poți salva comentarii.</div>
+        )}
+        {rules && !rules.installed && (
+          <div className="banner info row" style={{ justifyContent: "space-between" }}>
+            <span>Repo-ul nu are încă regulile pentru agenți AI despre cum se citesc comentariile.</span>
+            <button className="btn small" onClick={installRules} disabled={busy}>Adaugă regulile</button>
+          </div>
         )}
         <div className="card">
           <div className="row" style={{ marginBottom: 8 }}>

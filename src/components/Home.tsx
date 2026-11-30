@@ -13,6 +13,8 @@ export function Home({ error }: { error?: string }) {
   const [input, setInput] = useState("");
   const [branch, setBranch] = useState("");
   const [busy, setBusy] = useState(false);
+  const [addRules, setAddRules] = useState(true);
+  const [note, setNote] = useState<string>();
   const [err, setErr] = useState<string>();
 
   // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -27,6 +29,7 @@ export function Home({ error }: { error?: string }) {
     const r = parseRepoInput(input);
     if (!r) return setErr("Scrie repo-ul ca owner/repo sau ca link GitHub.");
     setBusy(true);
+    setNote(undefined);
     try {
       const info = await api<RepoInfo>(`/api/repo?owner=${r.owner}&repo=${r.repo}`);
       const [owner, repo] = info.fullName.split("/");
@@ -37,6 +40,17 @@ export function Home({ error }: { error?: string }) {
       saveProjects(next);
       setProjects(next);
       setInput("");
+      if (addRules && info.canPush) {
+        const b = branch.trim() || info.defaultBranch;
+        try {
+          const r = await api<{ changed: string[] }>("/api/rules", { method: "POST", body: JSON.stringify({ owner, repo, branch: b }) });
+          setNote(r.changed.length
+            ? `Am adăugat în ${owner}/${repo} regulile pentru agenți: ${r.changed.join(", ")}.`
+            : `Regulile pentru agenți existau deja în ${owner}/${repo}.`);
+        } catch (e) {
+          setErr(`Proiectul e conectat, dar regulile pentru agenți nu au putut fi adăugate: ${(e as Error).message}`);
+        }
+      }
       setBranch("");
     } catch (e) {
       const msg = (e as Error).message;
@@ -84,6 +98,11 @@ export function Home({ error }: { error?: string }) {
             <input className="text" style={{ width: 140 }} placeholder="branch (implicit)" value={branch} onChange={(e) => setBranch(e.target.value)} />
             <button className="btn primary" disabled={busy || !input}>Conectează</button>
           </form>
+          <label className="row muted" style={{ fontSize: 13, gap: 6, marginTop: 10 }}>
+            <input type="checkbox" checked={addRules} onChange={(e) => setAddRules(e.target.checked)} />
+            Adaugă în repo regulile pentru agenți AI (<code>MD_COMMENTS_RULES.md</code> + o referință în <code>AGENTS.md</code> și <code>CLAUDE.md</code>)
+          </label>
+          {note && <div className="banner info" style={{ marginTop: 10, marginBottom: 0 }}>{note}</div>}
         </div>
       </div>
     </>

@@ -45,6 +45,7 @@ export function DocView({ owner, repo, path, branch: branchParam }: { owner: str
   const articleRef = useRef<HTMLElement>(null);
   const sideRef = useRef<HTMLDivElement>(null);
   const rangesRef = useRef(new Map<string, Range>());
+  const draftFocused = useRef(false);
 
   const canWrite = Boolean(info?.canPush) && !old;
   const shown = old?.doc ?? cur?.doc ?? null;
@@ -291,6 +292,7 @@ export function DocView({ owner, repo, path, branch: branchParam }: { owner: str
 
   function startDraft() {
     if (!pending || pending.inCode) return;
+    draftFocused.current = false;
     setDraft({ ...pending, text: "" });
     setPending(null);
     setActiveId(null);
@@ -359,7 +361,14 @@ export function DocView({ owner, repo, path, branch: branchParam }: { owner: str
     }
 
     // Place cards next to their text, without overlapping.
-    if (window.matchMedia("(max-width: 900px)").matches) return;
+    if (window.matchMedia("(max-width: 900px)").matches) {
+      // Narrow screens: cards flow below the text, so scrolling to the box is wanted.
+      if (draft && !draftFocused.current) {
+        side.querySelector<HTMLTextAreaElement>("[data-draft-input]")?.focus();
+        draftFocused.current = true;
+      }
+      return;
+    }
     const sideTop = side.getBoundingClientRect().top;
     const cards = Array.from(side.querySelectorAll<HTMLElement>("[data-tid]"));
     const items = cards.map((el) => {
@@ -393,6 +402,13 @@ export function DocView({ owner, repo, path, branch: branchParam }: { owner: str
       bottom = Math.max(bottom, tops[i] + it.h);
     });
     side.style.minHeight = `${bottom + 40}px`;
+
+    // Focus the new-comment box only once it sits next to its text;
+    // preventScroll keeps the page where the user is (long documents).
+    if (draft && !draftFocused.current) {
+      side.querySelector<HTMLTextAreaElement>("[data-draft-input]")?.focus({ preventScroll: true });
+      draftFocused.current = true;
+    }
   });
 
   useEffect(() => {
@@ -542,7 +558,7 @@ export function DocView({ owner, repo, path, branch: branchParam }: { owner: str
                   <div className="comment"><div className="who"><b>{me?.user?.name || login}</b></div></div>
                   <textarea
                     className="text"
-                    autoFocus
+                    data-draft-input
                     placeholder="Adaugă un comentariu…"
                     value={draft.text}
                     onChange={(e) => setDraft({ ...draft, text: e.target.value })}

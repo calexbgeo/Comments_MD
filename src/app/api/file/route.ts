@@ -48,7 +48,15 @@ export const PUT = handle(async (req: NextRequest) => {
     throw new HttpError(409, "The document changed on GitHub since you opened it", { conflict: true });
   }
   if (res.status === 403 || res.status === 404) {
-    throw new HttpError(403, "You don't have write access to this repository");
+    const gh = ((await res.json().catch(() => ({}))) as { message?: string }).message ?? "";
+    throw new HttpError(
+      403,
+      /personal access token/i.test(gh)
+        ? "GitHub a refuzat salvarea: token-ul nu are drept de scriere pe acest repo, deși contul tău îl poate avea. " +
+          "Token-urile fine-grained nu pot scrie în repo-urile altor conturi personale (unde ești doar colaborator). " +
+          "Folosește un token clasic cu scope „repo” (sau „public_repo” pentru repo-uri publice)."
+        : "Nu ai drept de scriere în acest repo.",
+    );
   }
   if (!res.ok) throw new HttpError(res.status, ((await res.json()) as { message?: string }).message ?? "GitHub error");
   const data = (await res.json()) as { content: { sha: string }; commit: { sha: string; html_url: string } };
