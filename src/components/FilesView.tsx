@@ -1,11 +1,10 @@
 "use client";
-import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, qs, useMe } from "@/lib/client";
 import { TopBar } from "./TopBar";
 import { useRepo } from "./useRepo";
 
-type FileItem = { path: string; size: number };
+import { FileTree, type FileItem } from "./FileTree";
 
 export function FilesView({ owner, repo, branch: branchParam }: { owner: string; repo: string; branch?: string }) {
   const me = useMe();
@@ -49,6 +48,13 @@ export function FilesView({ owner, repo, branch: branchParam }: { owner: string;
     } finally {
       setBusy(false);
     }
+  }
+
+  const newRef = useRef<HTMLInputElement>(null);
+  function newIn(folder: string) {
+    setNewPath(`${folder}/`);
+    newRef.current?.focus();
+    newRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
   }
 
   const docHref = (path: string) => `/p/${owner}/${repo}/doc?${qs({ path, branch: branch! })}`;
@@ -97,21 +103,20 @@ export function FilesView({ owner, repo, branch: branchParam }: { owner: string;
           {files === null && !err && <p className="muted">Se încarcă…</p>}
           {empty && <p className="muted">Repo-ul e gol (sau branch-ul nu există încă). Creează primul document mai jos.</p>}
           {files && files.length === 0 && !empty && <p className="muted">Nu există fișiere .md în acest branch.</p>}
-          <ul className="list">
-            {files?.map((f) => (
-              <li key={f.path}>
-                <span>📄</span>
-                <div className="grow"><Link href={docHref(f.path)}>{f.path}</Link></div>
-                <span className="muted" style={{ fontSize: 12 }}>{(f.size / 1024).toFixed(1)} KB</span>
-              </li>
-            ))}
-          </ul>
+          {files && files.length > 0 && (
+            <FileTree
+              files={files}
+              storageKey={`mdc.tree.${owner}/${repo}`}
+              docHref={docHref}
+              onNewIn={info?.canPush ? newIn : undefined}
+            />
+          )}
         </div>
         {info?.canPush && (
           <div className="card">
             <h2 style={{ margin: "0 0 12px", fontSize: 17 }}>Document nou</h2>
             <form onSubmit={create} className="row">
-              <input className="text" placeholder="ex: docs/plan-q1.md" value={newPath} onChange={(e) => setNewPath(e.target.value)} />
+              <input ref={newRef} className="text" placeholder="ex: docs/plan-q1.md" value={newPath} onChange={(e) => setNewPath(e.target.value)} />
               <button className="btn primary" disabled={busy || !newPath.trim()}>Creează</button>
             </form>
           </div>

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { api, loadProjects, parseRepoInput, saveProjects, useMe, type Project } from "@/lib/client";
 import { TopBar } from "./TopBar";
 import { Login } from "./Login";
+import { RepoPicker, type AccessibleRepo } from "./RepoPicker";
 
 type RepoInfo = { fullName: string; defaultBranch: string; canPush: boolean; private: boolean };
 
@@ -13,6 +14,8 @@ export function Home({ error }: { error?: string }) {
   const [input, setInput] = useState("");
   const [branch, setBranch] = useState("");
   const [busy, setBusy] = useState(false);
+  const [busyRepo, setBusyRepo] = useState<string | null>(null);
+  const [manual, setManual] = useState(false);
   const [addRules, setAddRules] = useState(true);
   const [note, setNote] = useState<string>();
   const [err, setErr] = useState<string>();
@@ -23,40 +26,57 @@ export function Home({ error }: { error?: string }) {
   if (!me) return <TopBar me={null} />;
   if (!me.user) return (<><TopBar me={me} /><Login me={me} error={error} /></>);
 
+  /** Save the project locally and (optionally) install the agent rules in the repo. */
+  async function connect(info: RepoInfo, branchName: string) {
+    const [owner, repo] = info.fullName.split("/");
+    const next = [
+      { owner, repo, branch: branchName, addedAt: new Date().toISOString(), private: info.private },
+      ...projects.filter((p) => !(p.owner.toLowerCase() === owner.toLowerCase() && p.repo.toLowerCase() === repo.toLowerCase())),
+    ];
+    saveProjects(next);
+    setProjects(next);
+    if (addRules && info.canPush) {
+      try {
+        const r = await api<{ changed: string[] }>("/api/rules", { method: "POST", body: JSON.stringify({ owner, repo, branch: branchName }) });
+        setNote(r.changed.length
+          ? `${owner}/${repo} e conectat. Am adăugat regulile pentru agenți: ${r.changed.join(", ")}.`
+          : `${owner}/${repo} e conectat. Regulile pentru agenți existau deja.`);
+      } catch (e) {
+        setErr(`${owner}/${repo} e conectat, dar regulile pentru agenți nu au putut fi adăugate: ${(e as Error).message}`);
+      }
+    } else {
+      setNote(`${owner}/${repo} e conectat.`);
+    }
+  }
+
+  async function pick(r: AccessibleRepo) {
+    setErr(undefined);
+    setNote(undefined);
+    setBusyRepo(r.fullName);
+    try {
+      await connect(r, r.defaultBranch);
+    } finally {
+      setBusyRepo(null);
+    }
+  }
+
   async function add(e: React.FormEvent) {
     e.preventDefault();
     setErr(undefined);
+    setNote(undefined);
     const r = parseRepoInput(input);
     if (!r) return setErr("Scrie repo-ul ca owner/repo sau ca link GitHub.");
     setBusy(true);
-    setNote(undefined);
     try {
       const info = await api<RepoInfo>(`/api/repo?owner=${r.owner}&repo=${r.repo}`);
-      const [owner, repo] = info.fullName.split("/");
-      const next = [
-        { owner, repo, branch: branch.trim() || info.defaultBranch, addedAt: new Date().toISOString(), private: info.private },
-        ...projects.filter((p) => !(p.owner === owner && p.repo === repo)),
-      ];
-      saveProjects(next);
-      setProjects(next);
+      await connect(info, branch.trim() || info.defaultBranch);
       setInput("");
-      if (addRules && info.canPush) {
-        const b = branch.trim() || info.defaultBranch;
-        try {
-          const r = await api<{ changed: string[] }>("/api/rules", { method: "POST", body: JSON.stringify({ owner, repo, branch: b }) });
-          setNote(r.changed.length
-            ? `Am adăugat în ${owner}/${repo} regulile pentru agenți: ${r.changed.join(", ")}.`
-            : `Regulile pentru agenți existau deja în ${owner}/${repo}.`);
-        } catch (e) {
-          setErr(`Proiectul e conectat, dar regulile pentru agenți nu au putut fi adăugate: ${(e as Error).message}`);
-        }
-      }
       setBranch("");
     } catch (e) {
       const msg = (e as Error).message;
       setErr(
         msg === "Not Found"
-          ? "Repo-ul nu există sau token-ul tău nu are acces la el. Pentru repo-uri private, token-ul clasic trebuie să aibă scope „repo”, iar un token fine-grained trebuie să includă acest repo."
+          ? "Repo-ul nu există sau contul tău nu are acces la el."
           : msg,
       );
     } finally {
@@ -91,18 +111,31 @@ export function Home({ error }: { error?: string }) {
           </ul>
         </div>
         <div className="card">
-          <h2 style={{ margin: "0 0 12px", fontSize: 17 }}>Connect / Add Project</h2>
+          <h2 style={{ margin: "0 0 4px", fontSize: 17 }}>Connect / Add Project</h2>
+          <p className="muted" style={{ margin: "0 0 12px", fontSize: 13 }}>Repo-urile la care are acces contul tău GitHub: ale tale, ale colegilor unde ești colaborator și ale organizațiilor.</p>
           {err && <div className="banner">{err}</div>}
-          <form onSubmit={add} className="row">
-            <input className="text" placeholder="owner/repo sau https://github.com/owner/repo" value={input} onChange={(e) => setInput(e.target.value)} />
-            <input className="text" style={{ width: 140 }} placeholder="branch (implicit)" value={branch} onChange={(e) => setBranch(e.target.value)} />
-            <button className="btn primary" disabled={busy || !input}>Conectează</button>
-          </form>
+          {note && <div className="banner info">{note}</div>}
+          <RepoPicker
+            connected={new Set(projects.map((p) => `${p.owner}/${p.repo}`.toLowerCase()))}
+            busyRepo={busyRepo}
+            onConnect={pick}
+          />
+          <div style={{ marginTop: 12 }}>
+            <button className="btn ghost small" onClick={() => setManual(!manual)}>
+              {manual ? "▾" : "▸"} Alt repo (după link) sau alt branch
+            </button>
+          </div>
+          {manual && (
+            <form onSubmit={add} className="row" style={{ marginTop: 8 }}>
+              <input className="text" placeholder="owner/repo sau https://github.com/owner/repo" value={input} onChange={(e) => setInput(e.target.value)} />
+              <input className="text" style={{ width: 140 }} placeholder="branch (implicit)" value={branch} onChange={(e) => setBranch(e.target.value)} />
+              <button className="btn primary" disabled={busy || !input}>Conectează</button>
+            </form>
+          )}
           <label className="row muted" style={{ fontSize: 13, gap: 6, marginTop: 10 }}>
             <input type="checkbox" checked={addRules} onChange={(e) => setAddRules(e.target.checked)} />
             Adaugă în repo regulile pentru agenți AI (<code>MD_COMMENTS_RULES.md</code> + o referință în <code>AGENTS.md</code> și <code>CLAUDE.md</code>)
           </label>
-          {note && <div className="banner info" style={{ marginTop: 10, marginBottom: 0 }}>{note}</div>}
         </div>
       </div>
     </>
