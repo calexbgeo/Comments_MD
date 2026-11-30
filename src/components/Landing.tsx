@@ -15,8 +15,14 @@ const FEATURES = [
   {
     icon: "🤖",
     title: "Gândit pentru agenți AI",
-    text: "Claude, Codex și ceilalți agenți citesc comentariile și le răspund direct în repo.",
+    text: "Claude, Codex și ceilalți agenți lucrează cu comentariile direct în repo, ca un coleg de review.",
   },
+];
+
+const AGENT_ACTIONS = [
+  { icon: "➕", title: "Adaugă comentarii", text: "Fac review la document și lasă comentarii noi pe textul unde văd probleme sau au întrebări." },
+  { icon: "↩️", title: "Răspund", text: "Răspund în firul de discuție și spun ce au schimbat în document." },
+  { icon: "✓", title: "Rezolvă", text: "Marchează comentariul ca rezolvat după ce au făcut ce li s-a cerut." },
 ];
 
 export function Landing({ me, error }: { me: Me; error?: string }) {
@@ -35,6 +41,22 @@ export function Landing({ me, error }: { me: Me; error?: string }) {
           </li>
         ))}
       </ul>
+      <section className="agents">
+        <h2>Ce pot face agenții AI</h2>
+        <p className="muted">
+          Orice agent care are acces la codul din repo lucrează direct în fișierele <code>.md</code>, după regulile
+          pe care RemarkMD le adaugă în repo. Tot ce scrie un agent apare cu eticheta <span className="agent">AI</span>.
+        </p>
+        <ul>
+          {AGENT_ACTIONS.map((a) => (
+            <li key={a.title}>
+              <span className="icon" aria-hidden>{a.icon}</span>
+              <span><b>{a.title}</b> <span className="muted">{a.text}</span></span>
+            </li>
+          ))}
+        </ul>
+        <p className="muted example">De exemplu: <i>„Fă review la docs/plan.md și lasă comentarii unde vezi probleme.”</i></p>
+      </section>
       <Login me={me} error={error} />
     </main>
   );
