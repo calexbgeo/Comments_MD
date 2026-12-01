@@ -3,10 +3,11 @@ import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { api, ApiError, fmtDate, nowIso, qs, useMe } from "@/lib/client";
 import {
-  anchoredIds, cleanDoc, displayName, insertAnchor, mergeDocs, newId, parseMdc, removeAnchors, serializeMdc,
+  anchoredIds, cleanDoc, displayName, insertAnchor, mergeDocs, newId, parseMdc, removeAnchors, serializeMdc, startMarker,
   type MdcDoc, type Thread,
 } from "@/lib/mdc";
 import { renderMarkdown, selectionToSource, threadRange } from "@/lib/render";
+import { compareRank, layoutCards, rankAnchored, rankDraft, rankGeneral } from "@/lib/layout";
 import { TopBar } from "./TopBar";
 import { useRepo } from "./useRepo";
 import { ThreadCard } from "./ThreadCard";
@@ -46,6 +47,7 @@ export function DocView({ owner, repo, path, branch: branchParam }: { owner: str
   const sideRef = useRef<HTMLDivElement>(null);
   const rangesRef = useRef(new Map<string, Range>());
   const draftFocused = useRef(false);
+  const revealId = useRef<string | null>(null); // card to scroll into view after the next layout
 
   const canWrite = Boolean(info?.canPush) && !old;
   const shown = old?.doc ?? cur?.doc ?? null;
@@ -287,9 +289,13 @@ export function DocView({ owner, repo, path, branch: branchParam }: { owner: str
   const anchored = useMemo(() => anchoredIds(body), [body]);
   const threads = shown?.threads ?? [];
   // Threads whose text was deleted become general comments, shown at the top.
+  // (Same order as the sidebar layout, so narrow screens list them the same way.)
+  const rankOf = (t: Thread, i: number) => (anchored.has(t.id) ? rankAnchored(body.indexOf(startMarker(t.id)), i) : rankGeneral(i));
   const visibleThreads = threads
-    .filter((t) => showResolved || !t.resolved)
-    .sort((a, b) => Number(anchored.has(a.id)) - Number(anchored.has(b.id)));
+    .map((t, i) => ({ t, rank: rankOf(t, i) }))
+    .filter(({ t }) => showResolved || !t.resolved)
+    .sort((a, b) => compareRank(a.rank, b.rank))
+    .map(({ t }) => t);
   const openCount = threads.filter((t) => !t.resolved).length;
   // "All comments" list: newest activity first.
   const lastAt = (t: Thread) => t.comments.reduce((m, c) => (c.at > m ? c.at : m), t.resolvedAt ?? "");
@@ -381,6 +387,7 @@ export function DocView({ owner, repo, path, branch: branchParam }: { owner: str
         if (len < bestLen) { best = t.id; bestLen = len; }
       }
     }
+    if (best !== activeId) revealId.current = best;
     setActiveId(best);
   }
 
@@ -421,66 +428,53 @@ export function DocView({ owner, repo, path, branch: branchParam }: { owner: str
       }
       return;
     }
-    const sideTop = side.getBoundingClientRect().top;
+    const sideRect = side.getBoundingClientRect();
+    const sideTop = sideRect.top;
+    const threadIndex = new Map(threads.map((t, i) => [t.id, i]));
     const cards = Array.from(side.querySelectorAll<HTMLElement>("[data-tid]"));
     const items = cards.map((el) => {
       const id = el.dataset.tid!;
-      let want = Number.POSITIVE_INFINITY;
-      if (id === "__draft" && draft) want = draft.top + paper.getBoundingClientRect().top - sideTop;
-      else if (!anchored.has(id)) want = Number.NEGATIVE_INFINITY; // general comment: stacked at the top
-      else {
-        const r = ranges.get(id);
-        if (r) want = r.getBoundingClientRect().top - sideTop;
+      const h = el.offsetHeight;
+      if (id === "__draft" && draft) {
+        return { el, id, h, rank: rankDraft(draft.start), want: draft.top + paper.getBoundingClientRect().top - sideTop };
       }
-      return { el, id, want, h: el.offsetHeight };
+      const index = threadIndex.get(id) ?? 0;
+      if (!anchored.has(id)) return { el, id, h, rank: rankGeneral(index), want: Number.NaN };
+      const r = ranges.get(id);
+      return { el, id, h, rank: rankAnchored(body.indexOf(startMarker(id)), index), want: r ? r.getBoundingClientRect().top - sideTop : Number.NaN };
     });
-    // Stable order: general comments, then by position in the text, then cards without a position.
-    items.sort((a, b) => (a.want === b.want ? 0 : a.want < b.want ? -1 : 1));
-    const gap = 10;
-    const tops: number[] = [];
-    // The new-comment box (or the active card) stays next to its text;
-    // cards that would overlap it go below it, never above.
-    const ai = items.findIndex((it) => it.id === (draft ? "__draft" : activeId));
-    const fixed = ai >= 0 && Number.isFinite(items[ai].want) ? ai : -1;
-    const fTop = fixed >= 0 ? Math.max(0, items[fixed].want) : 0;
-    const fEnd = fixed >= 0 ? fTop + items[fixed].h + gap : 0;
-    let y = 0;
-    items.forEach((it, i) => {
-      if (i === fixed) { tops[i] = fTop; return; }
-      let t = Math.max(Number.isFinite(it.want) ? it.want : y, y);
-      if (fixed >= 0 && t < fEnd && t + it.h + gap > fTop) t = fEnd;
-      tops[i] = t;
-      y = Math.max(y, t + it.h + gap);
-    });
-    // Keep the cards within the document: near its end, pull them up just
-    // enough to fit; if there are more cards than the document can hold,
-    // they flow down and the page grows with them (below).
-    const docEnd = root.getBoundingClientRect().bottom - sideTop;
-    const order = items.map((_, i) => i).sort((a, b) => tops[a] - tops[b]);
-    let limit = docEnd;
-    for (let k = order.length - 1; k >= 0; k--) {
-      const i = order[k];
-      tops[i] = Math.min(tops[i], limit - items[i].h);
-      limit = tops[i] - gap;
-    }
-    let next = 0;
-    for (const i of order) {
-      tops[i] = Math.max(tops[i], next);
-      next = tops[i] + items[i].h + gap;
-    }
-    let bottom = 0;
-    items.forEach((it, i) => {
-      it.el.style.top = `${tops[i]}px`;
-      bottom = Math.max(bottom, tops[i] + it.h);
-    });
+    const { tops, bottom } = layoutCards(items);
+    for (const it of items) it.el.style.top = `${tops.get(it.id)}px`;
     side.style.minHeight = `${bottom + 40}px`;
-    // More comments than document: grow the page so the cards stay next to it.
+    // More comments than document: grow the page so the cards stay next to it
+    // (never pull cards up: the one being read or edited would move).
+    const docEnd = root.getBoundingClientRect().bottom - sideTop;
     const paperTop = paper.getBoundingClientRect().top - sideTop;
     paper.style.minHeight = bottom > docEnd ? `max(70vh, ${Math.ceil(bottom - paperTop + 48)}px)` : "";
 
-    // Focus the new-comment box only once it sits next to its text;
-    // preventScroll keeps the page where the user is (long documents).
+    // Bring a card into view without moving any card: the new-comment box when
+    // it opens, or a card picked by clicking its text, if it is off screen.
+    // Uses the computed position (the CSS transition may still be running).
+    const reveal = (id: string) => {
+      const it = items.find((x) => x.id === id);
+      if (!it) return;
+      const top = sideTop + tops.get(id)!;
+      const headerBottom = document.querySelector(".doctoolbar")?.getBoundingClientRect().bottom ?? 0;
+      if (top + it.h > window.innerHeight - 16) {
+        window.scrollBy({ top: Math.min(top + it.h - window.innerHeight + 24, top - headerBottom - 16), behavior: "smooth" });
+      } else if (top < headerBottom + 8) {
+        window.scrollBy({ top: top - headerBottom - 16, behavior: "smooth" });
+      }
+    };
+    if (revealId.current) {
+      reveal(revealId.current);
+      revealId.current = null;
+    }
+
+    // Focus the new-comment box once it is placed; preventScroll because
+    // reveal() above already scrolled only as much as needed.
     if (draft && !draftFocused.current) {
+      reveal("__draft");
       side.querySelector<HTMLTextAreaElement>("[data-draft-input]")?.focus({ preventScroll: true });
       draftFocused.current = true;
     }
