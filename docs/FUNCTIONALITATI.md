@@ -59,7 +59,7 @@ Fiecare funcționalitate are un ID stabil (`F-01`, `F-02`, …). ID-urile nu se 
 | F-32 | Imagini din repo afișate în document (și private) | Interfață | ✅ | 2026-11-30 | 97f4274 |
 | F-33 | Deploy pe Vercel, folosibil de colegi | Infrastructură | ✅ | 2026-11-30 | 97f4274, cbfb5a2 |
 | F-34 | README cu funcționalități și How to use it | Documentație | ✅ | 2026-11-30 | 03a2343 |
-| F-35 | Documentul de funcționalități + skill-ul de actualizare | Documentație | ✅ | 2026-12-01 | — |
+| F-35 | Documentul de funcționalități + skill-ul de actualizare | Documentație | ✅ | 2026-12-01 | 53e49fe |
 | F-40 | Ordine stabilă a comentariilor, fără salturi când interacționezi | Comentarii | ✅ | 2026-12-01 | 8130e6f |
 | F-41 | Iconițe flat, alb-negru și gri, în loc de emoji | Interfață | ✅ | 2026-12-01 | 59f3432 |
 | F-42 | Link către RemarkMD Rules în metadatele comentariilor | Agenți AI | ✅ | 2026-12-01 | e9f5bbc |
@@ -296,9 +296,10 @@ Fiecare funcționalitate are un ID stabil (`F-01`, `F-02`, …). ID-urile nu se 
 - **Implementat:** [`README.md`](../README.md), în română: funcționalități, How to use it, instalare locală, variabile de mediu, deploy, teste, structura codului și limitări.
 - **Commit:** 03a2343
 
-### F-35 · Documentul de funcționalități + skill-ul de actualizare 🚧
+### F-35 · Documentul de funcționalități + skill-ul de actualizare ✅
 - **Cerut (2026-12-01):** „un Document MD în care să ținem toate funcționalitățile aplicației pe care le facem. Apoi fă un skill care să extragă din conversație funcționalitățile implementate și cerute și să actualizăm documentul.”
 - **Implementat:** documentul de față și skill-ul `/functionalitati` din `.claude/skills/functionalitati/`.
+- **Commit:** 53e49fe
 
 ---
 
