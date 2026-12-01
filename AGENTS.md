@@ -29,3 +29,10 @@ keep anchors when editing, reply/resolve only by editing the JSON as described.
 - `scripts/selftest.ts`: run `node scripts/selftest.ts` after changing the format.
 - `src/lib/rules.ts`: agent rules; after changing them run `node scripts/write-rules.ts`
   to refresh the public copy `REMARKMD_RULES.md` (linked from every comments block).
+
+<!-- mdc-rules:pointer -->
+## Comments in Markdown files (RemarkMD)
+
+Markdown files in this repository may contain review comments (RemarkMD).
+Before reading or editing any `.md` file, and to add, reply to or resolve
+comments as an AI agent, follow the rules in [REMARKMD_RULES.md](REMARKMD_RULES.md).
