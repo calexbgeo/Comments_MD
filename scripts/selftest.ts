@@ -186,5 +186,69 @@ console.log("mdc selftest OK");
   const round = parseMdc(serializeMdc(doc));
   assert.deepEqual(round.threads, doc.threads);
   assert.equal(anchoredIds(round.body).size, 2);
+
+  // Edge cases: breaks, numbering off, partial-bold headings, emphasis between
+  // runs, escaped chars in snapped anchors, block-level comment ranges, URLs, symbols.
+  const rf = (t: string, rPr: string) => `<w:r><w:rPr>${rPr}</w:rPr><w:t xml:space="preserve">${t}</w:t></w:r>`;
+  const docx2 = zip({
+    "word/document.xml": `<w:document ${NS}><w:body>
+      ${p(`${r("Line one")}<w:r><w:br/></w:r>${r("Line two")}`)}
+      ${p(r("1. Scope of work"))}
+      ${p(r("not a list"), '<w:numPr><w:ilvl w:val="0"/><w:numId w:val="0"/></w:numPr>')}
+      ${p(`${r("Step 1:", true)}${r(" Install")}`, '<w:pStyle w:val="Heading1"/>')}
+      ${p(r("Note*"), '<w:pStyle w:val="Heading1"/>')}
+      ${p(r("All bold", true), '<w:pStyle w:val="Heading1"/>')}
+      ${p(`${rf("foo", "<w:b/>")}${rf("bar", "<w:b/><w:i/>")}${r(" ")}${r("(x)", true)}${r("y a")}${r("(z)", true)}`)}
+      ${p(`${r("snake_ca")}<w:commentRangeStart w:id="1"/>${r("se is")}<w:commentRangeEnd w:id="1"/>${r(" fine")}`)}
+      ${p("")}
+      <w:commentRangeStart w:id="2"/>
+      ${p(r("First para"))}
+      ${p(r("Second para"))}
+      <w:commentRangeEnd w:id="2"/>
+      ${p('<w:commentRangeStart w:id="3"/>')}
+      <w:tbl><w:tr><w:tc>${p(r("A1"))}${p(r("more"))}</w:tc><w:tc>${p(`${r("B1")}<w:commentRangeEnd w:id="3"/>`)}</w:tc></w:tr></w:tbl>
+      ${p(`<w:hyperlink r:id="rId9">${r("spec")}</w:hyperlink>`)}
+      ${p(`<w:r><w:t>e</w:t><w:noBreakHyphen/><w:t>mail</w:t><w:softHyphen/><w:sym w:font="Arial" w:char="2192"/></w:r>`)}
+    </w:body></w:document>`,
+    "word/styles.xml": `<w:styles ${NS}><w:style w:styleId="Heading1"><w:name w:val="heading 1"/></w:style></w:styles>`,
+    "word/_rels/document.xml.rels": `<Relationships><Relationship Id="rId9" Type="hyperlink" Target="https://example.com/a)b|c" TargetMode="External"/></Relationships>`,
+    "word/comments.xml": `<w:comments ${NS}>
+      <w:comment w:id="1" w:author="A" w:date="2026-11-30T10:00:00Z"><w:p>${r("c1")}</w:p></w:comment>
+      <w:comment w:id="2" w:author="A" w:date="2026-11-30T11:00:00Z"><w:p>${r("c2")}</w:p></w:comment>
+      <w:comment w:id="3" w:author="A" w:date="2026-11-30T12:00:00Z"><w:p>${r("c3")}</w:p></w:comment>
+    </w:comments>`,
+  });
+  const d2 = await docxToMdc(docx2);
+  assert.equal(d2.stats.unanchored, 0, "all three ranges stay anchored");
+  const [c1, c2, c3] = d2.doc.threads;
+  assert.equal(c1.quote, "snake_case is");
+  assert.equal(c2.quote, "First para Second para");
+  assert.equal(c3.quote, "A1 more B1");
+  assert.ok(d2.doc.body.includes(`${startMarker(c1.id)}snake\\_case is${endMarker(c1.id)}`));
+  assert.ok(d2.doc.body.includes(`${startMarker(c2.id)}First para\n\nSecond para${endMarker(c2.id)}`));
+  assert.ok(d2.doc.body.includes(`| ${startMarker(c3.id)}A1<br>more | B1${endMarker(c3.id)} |`));
+  assert.equal(
+    d2.doc.body.replace(/<span data-mdc(-end)?="[^"]+"><\/span>/g, ""),
+    [
+      "Line one<br>Line two",
+      "1\\. Scope of work",
+      "not a list",
+      "# **Step 1:** Install",
+      "# Note\\*",
+      "# All bold",
+      "**foo*bar* (x)**<span></span>y a<span></span>**(z)**",
+      "snake\\_case is fine",
+      "First para",
+      "Second para",
+      "| A1<br>more | B1 |\n| --- | --- |",
+      "[spec](https://example.com/a%29b%7Cc)",
+      "e-mail→",
+    ].join("\n\n") + "\n",
+  );
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { renderMarkdown } = await import("../src/lib/render.ts");
+  const html = renderToStaticMarkup(renderMarkdown(d2.doc.body));
+  assert.ok(/Line one<\/span><br\/><span[^>]*>Line two/.test(html), "<br> renders as a line break");
+  assert.ok(html.includes("<strong><span") && !/\*\*|\\1/.test(html.replace(/<[^>]+>/g, "")), "no stray * or \\ on the page");
   console.log("docx import selftest OK");
 }

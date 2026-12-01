@@ -5,7 +5,8 @@
  * [start, end) offsets in the Markdown source, so a selection in the page
  * can be turned into a position where the comment anchor is inserted.
  * Anchor spans (<span data-mdc="ID">) become <span data-mdc-start="ID">
- * markers; all other raw HTML is dropped (documents are untrusted).
+ * markers and <br> becomes a line break; all other raw HTML is dropped
+ * (documents are untrusted).
  */
 import { unified } from "unified";
 import remarkParse from "remark-parse";
@@ -37,6 +38,11 @@ function rehypeMdc(opts: Opts) {
             children: [],
           };
           parent.children[index] = marker as RootContent & ElementContent;
+          return SKIP;
+        }
+        if (/^<br\s*\/?>$/i.test(node.value.trim())) {
+          // Line break (the only way to have one inside a table cell).
+          parent.children[index] = { type: "element", tagName: "br", properties: {}, children: [] } as RootContent & ElementContent;
           return SKIP;
         }
         parent.children.splice(index, 1); // drop any other raw HTML
