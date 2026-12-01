@@ -65,6 +65,8 @@ Fiecare funcționalitate are un ID stabil (`F-01`, `F-02`, …). ID-urile nu se 
 | F-42 | Link către RemarkMD Rules în metadatele comentariilor | Agenți AI | ✅ | 2026-12-01 | e9f5bbc |
 | F-43 | Import din Google Docs / Word (.docx) cu comentarii, în folderul ales | Proiecte | ✅ | 2026-12-01 | d661266, f36a726 |
 | F-44 | Rânduri noi (`<br>`) afișate în document | Interfață | ✅ | 2026-12-01 | f36a726 |
+| F-45 | Ștergerea unui document .md | Proiecte | ✅ | 2026-12-01 | d1a8b6e |
+| F-46 | Redenumirea sau mutarea unui document .md | Proiecte | ✅ | 2026-12-01 | d1a8b6e |
 | F-36 | Recuperarea comentariilor șterse din istoric | Comentarii | 💡 | — | — |
 | F-37 | Tabele vizuale în editor | Editare | 💡 | — | — |
 | F-38 | Sincronizare în timp real (fără Refresh) | Colaborare | 💡 | — | — |
@@ -115,6 +117,18 @@ Fiecare funcționalitate are un ID stabil (`F-01`, `F-02`, …). ID-urile nu se 
 - **Implementat:** pe pagina proiectului, cardul „Importă din Google Docs sau Word”. Alegi fișierul .docx (din Google Docs: File → Download → Microsoft Word), apoi folderul (unul existent sau unul nou) și numele fișierului. Vezi câte comentarii s-au găsit înainte de import. „Importă” face un commit și deschide documentul. Pe fiecare folder din listă, la hover, apare și o iconiță de import. Conversia rulează în browser (`src/lib/docx.ts`, fără dependențe): titluri, liste, bold/italic, linkuri și tabele devin Markdown. Fiecare comentariu devine un thread pe textul exact comentat, cu răspunsurile lui; comentariile rezolvate rămân rezolvate. După review-ul de cod (2026-12-01) s-au reparat: rândurile noi din paragraf și din celulele de tabel, paragrafele care încep cu „1. ” (fără backslash afișat), numerotarea scoasă în Word (nu mai devine listă), titlurile bold doar pe o parte, bold și italic lipite unul de altul, comentariile pe cuvinte cu `_`, comentariile care încep înaintea unui tabel sau se întind pe mai multe paragrafe ori celule (rămân ancorate), linkurile cu paranteze sau `|` în adresă, cratima neseparabilă și simbolurile din Word.
 - **De știut:** cuprinsul se omite, iar imaginile nu se importă (apare „(imagine neimportată)”). Autorii importați apar ca `import:<nume>`, cu numele complet. Comentariile care încep la jumătatea unui cuvânt sunt extinse la cuvântul întreg. Importul direct din Google Drive (fără descărcarea .docx) nu e făcut: ar cere login Google. Simbolurile din fonturile Symbol / Wingdings se importă cu codul lor, nu cu glifa afișată în Word. Unde bold-ul sau italicul n-ar fi interpretat corect, importul pune între ele un `<span></span>` gol, invizibil în pagină.
 - **Commit:** d661266 (PR #1), f36a726
+
+### F-45 · Ștergerea unui document .md ✅
+- **Cerut (2026-12-01):** „Fă-mi și o funcționalitate în care pot șterge un fișier MD.”
+- **Implementat:** în lista de documente, la hover pe un fișier, apare un coș; în pagina documentului, butonul roșu „Șterge documentul”. Ambele cer confirmare. Ștergerea e un commit (`docs: delete <cale>`), așa că fișierul și comentariile lui rămân în istoricul Git. Din pagina documentului te întoarce la listă. Apare doar cu drept de scriere în repo.
+- **De știut:** din pagina documentului, ștergerea e refuzată dacă altcineva a modificat fișierul între timp (ți se cere Refresh). Din listă se șterge versiunea curentă de pe GitHub.
+- **Commit:** d1a8b6e
+
+### F-46 · Redenumirea sau mutarea unui document .md ✅
+- **Cerut (2026-12-01):** „Fă-mi și o funcționalitate de redenumire a documentelor MD.”
+- **Implementat:** în lista de documente, la hover pe un fișier, iconița de redenumire; în pagina documentului, butonul „Redenumește”. Scrii numele nou, cu tot cu folderul dacă vrei să-l muți (`.md` se adaugă singur). E un singur commit (`docs: rename <vechi> to <nou>`), făcut cu Git Data API, așa că Git îl vede ca redenumire și istoricul continuă. Comentariile se mută odată cu fișierul. Din pagina documentului rămâi pe document, la adresa nouă.
+- **De știut:** nu suprascrie un document existent. E refuzată dacă fișierul s-a schimbat între timp (din pagina documentului) sau dacă altcineva salvează în repo exact atunci (încerci din nou).
+- **Commit:** d1a8b6e
 
 ---
 
@@ -361,6 +375,8 @@ Cererile, în ordine cronologică, cu funcționalitățile la care au dus.
 | 2026-12-01 | Import din Google Docs cu comentarii: explorare, apoi conversia documentului „Propunere implementare V1.1” | F-43 |
 | 2026-12-01 | Import la nivel de proiect, cu alegerea folderului | F-43 |
 | 2026-12-01 | Reparația celor 10 probleme găsite la review-ul importului .docx, pe `main` | F-43, F-44 |
+| 2026-12-01 | Ștergerea unui fișier MD | F-45 |
+| 2026-12-01 | Redenumirea documentelor MD | F-46 |
 
 ---
 
