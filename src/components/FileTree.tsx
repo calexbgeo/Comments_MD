@@ -41,10 +41,11 @@ type Props = {
   storageKey: string;
   docHref: (path: string) => string;
   onNewIn?: (folder: string) => void;
+  onImportIn?: (folder: string) => void;
 };
 
 /** Markdown files shown in their folder structure, with collapsible folders and search. */
-export function FileTree({ files, storageKey, docHref, onNewIn }: Props) {
+export function FileTree({ files, storageKey, docHref, onNewIn, onImportIn }: Props) {
   const [q, setQ] = useState("");
   const tree = useMemo(() => buildTree(files), [files]);
   const [open, setOpen] = useState<Set<string> | null>(null);
@@ -96,6 +97,15 @@ export function FileTree({ files, storageKey, docHref, onNewIn }: Props) {
                   onClick={(e) => { e.stopPropagation(); onNewIn(f.path); }}
                 >
                   <Icon name="plus" size={14} />
+                </button>
+              )}
+              {onImportIn && (
+                <button
+                  className="btn ghost small newin"
+                  title={`Importă .docx în ${f.path}/`}
+                  onClick={(e) => { e.stopPropagation(); onImportIn(f.path); }}
+                >
+                  <Icon name="upload" size={14} />
                 </button>
               )}
             </div>

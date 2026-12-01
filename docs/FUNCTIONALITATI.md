@@ -63,6 +63,7 @@ Fiecare funcționalitate are un ID stabil (`F-01`, `F-02`, …). ID-urile nu se 
 | F-40 | Ordine stabilă a comentariilor, fără salturi când interacționezi | Comentarii | ✅ | 2026-12-01 | 8130e6f |
 | F-41 | Iconițe flat, alb-negru și gri, în loc de emoji | Interfață | ✅ | 2026-12-01 | 59f3432 |
 | F-42 | Link către RemarkMD Rules în metadatele comentariilor | Agenți AI | ✅ | 2026-12-01 | e9f5bbc |
+| F-43 | Import din Google Docs / Word (.docx) cu comentarii, în folderul ales | Proiecte | 🚧 | 2026-12-01 | d661266 |
 | F-36 | Recuperarea comentariilor șterse din istoric | Comentarii | 💡 | — | — |
 | F-37 | Tabele vizuale în editor | Editare | 💡 | — | — |
 | F-38 | Sincronizare în timp real (fără Refresh) | Colaborare | 💡 | — | — |
@@ -107,6 +108,12 @@ Fiecare funcționalitate are un ID stabil (`F-01`, `F-02`, …). ID-urile nu se 
   - butoanele *Extinde tot* și *Restrânge tot*;
   - butonul **+** pe fiecare folder, pentru un document nou acolo.
 - **Commit:** ec634d6
+
+### F-43 · Import din Google Docs / Word, cu comentarii 🚧
+- **Cerut (2026-12-01):** „Poți să explorezi dacă am avea cum să importăm documente din Google Docs împreună cu comentariile lui?” și apoi „Pune ca Import la nivel de proiect și să pot pune și folderul.”
+- **Implementat:** pe pagina proiectului, cardul „Importă din Google Docs sau Word”. Alegi fișierul .docx (din Google Docs: File → Download → Microsoft Word), apoi folderul (unul existent sau unul nou) și numele fișierului. Vezi câte comentarii s-au găsit înainte de import. „Importă” face un commit și deschide documentul. Pe fiecare folder din listă, la hover, apare și o iconiță de import. Conversia rulează în browser (`src/lib/docx.ts`, fără dependențe): titluri, liste, bold/italic, linkuri și tabele devin Markdown. Fiecare comentariu devine un thread pe textul exact comentat, cu răspunsurile lui; comentariile rezolvate rămân rezolvate.
+- **De știut:** cuprinsul se omite, iar imaginile nu se importă (apare „(imagine neimportată)”). Autorii importați apar ca `import:<nume>`, cu numele complet. Comentariile care încep la jumătatea unui cuvânt sunt extinse la cuvântul întreg. Importul direct din Google Drive (fără descărcarea .docx) nu e făcut: ar cere login Google.
+- **Commit:** d661266 (pe branch-ul `import-docx`, încă nepublicat pe `main`)
 
 ---
 
@@ -346,6 +353,8 @@ Cererile, în ordine cronologică, cu funcționalitățile la care au dus.
 | 2026-12-01 | Document de funcționalități + skill de actualizare | F-35 |
 | 2026-12-01 | Iconițe flat alb-negru / gri, cu deploy | F-41 |
 | 2026-12-01 | Scenarii pentru ordinea comentariilor: aceeași linie, linii vecine, fără salturi la interacțiune | F-16, F-17, F-40 |
+| 2026-12-01 | Import din Google Docs cu comentarii: explorare, apoi conversia documentului „Propunere implementare V1.1” | F-43 |
+| 2026-12-01 | Import la nivel de proiect, cu alegerea folderului | F-43 |
 
 ---
 

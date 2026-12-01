@@ -1,6 +1,6 @@
 // Quick checks of the MDC format: node scripts/selftest.ts
 import assert from "node:assert/strict";
-import { parseMdc, serializeMdc, insertAnchor, anchoredIds, mergeDocs, cleanDoc, type MdcDoc } from "../src/lib/mdc.ts";
+import { parseMdc, serializeMdc, insertAnchor, anchoredIds, mergeDocs, cleanDoc, startMarker, endMarker, type MdcDoc } from "../src/lib/mdc.ts";
 
 const body = "# Titlu\n\nPrimul paragraf aici.\n\n- element listă\n\nAl doilea paragraf.\n";
 const start = body.indexOf("Primul");
@@ -117,4 +117,74 @@ console.log("mdc selftest OK");
   // bottom reported so the page can grow when comments are longer than the document
   assert.equal(layoutCards([A, B, D]).bottom, 360);
   console.log("sidebar layout selftest OK");
+}
+
+// ---- .docx import (src/lib/docx.ts) on a small hand-made file ----
+{
+  const { docxToMdc } = await import("../src/lib/docx.ts");
+  const enc = new TextEncoder();
+  // Minimal ZIP writer (stored, no compression); the reader ignores CRCs.
+  const zip = (entries: Record<string, string>) => {
+    const parts: Uint8Array[] = [], central: Uint8Array[] = [];
+    let off = 0;
+    for (const [name, text] of Object.entries(entries)) {
+      const n = enc.encode(name), d = enc.encode(text);
+      const h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0, 0x04034b50, true); h.setUint32(18, d.length, true); h.setUint32(22, d.length, true); h.setUint16(26, n.length, true);
+      const c = new DataView(new ArrayBuffer(46));
+      c.setUint32(0, 0x02014b50, true); c.setUint32(20, d.length, true); c.setUint32(24, d.length, true); c.setUint16(28, n.length, true); c.setUint32(42, off, true);
+      parts.push(new Uint8Array(h.buffer), n, d);
+      central.push(new Uint8Array(c.buffer), n);
+      off += 30 + n.length + d.length;
+    }
+    const size = central.reduce((s, x) => s + x.length, 0);
+    const e = new DataView(new ArrayBuffer(22));
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, Object.keys(entries).length, true); e.setUint16(10, Object.keys(entries).length, true);
+    e.setUint32(12, size, true); e.setUint32(16, off, true);
+    const all = [...parts, ...central, new Uint8Array(e.buffer)];
+    const out = new Uint8Array(all.reduce((s, x) => s + x.length, 0));
+    all.reduce((o, x) => (out.set(x, o), o + x.length), 0);
+    return out;
+  };
+  const NS = 'xmlns:w="w" xmlns:w14="w14" xmlns:w15="w15" xmlns:r="r"';
+  const r = (t: string, b = false) => `<w:r>${b ? "<w:rPr><w:b/></w:rPr>" : ""}<w:t xml:space="preserve">${t}</w:t></w:r>`;
+  const p = (inner: string, pPr = "") => `<w:p><w:pPr>${pPr}</w:pPr>${inner}</w:p>`;
+  const docx = zip({
+    "word/document.xml": `<w:document ${NS}><w:body>
+      ${p(r("Plan"), '<w:pStyle w:val="Title"/>')}
+      ${p(r("Context"), '<w:pStyle w:val="Heading1"/>')}
+      ${p(`${r("Avem 40 de tool-u")}<w:commentRangeStart w:id="1"/>${r("ri scrise ")}${r("manual", true)}<w:commentRangeEnd w:id="1"/>${r(" &amp; testate &lt;azi&gt;.")}`)}
+      ${p(r("primul"), '<w:numPr><w:ilvl w:val="0"/><w:numId w:val="2"/></w:numPr>')}
+      ${p(r("al doilea"), '<w:numPr><w:ilvl w:val="0"/><w:numId w:val="2"/></w:numPr>')}
+      ${p(`<w:hyperlink r:id="rId9">${r("spec")}</w:hyperlink>`)}
+      <w:tbl><w:tr><w:tc>${p(r("A"))}</w:tc><w:tc>${p(r("B|C"))}</w:tc></w:tr><w:tr><w:tc>${p(`<w:commentRangeStart w:id="3"/>${r("1")}<w:commentRangeEnd w:id="3"/>`)}</w:tc><w:tc>${p(r("2"))}</w:tc></w:tr></w:tbl>
+    </w:body></w:document>`,
+    "word/styles.xml": `<w:styles ${NS}><w:style w:styleId="Title"><w:name w:val="Title"/></w:style><w:style w:styleId="Heading1"><w:name w:val="heading 1"/></w:style></w:styles>`,
+    "word/numbering.xml": `<w:numbering ${NS}><w:abstractNum w:abstractNumId="7"><w:lvl w:ilvl="0"><w:numFmt w:val="decimal"/></w:lvl></w:abstractNum><w:num w:numId="2"><w:abstractNumId w:val="7"/></w:num></w:numbering>`,
+    "word/_rels/document.xml.rels": `<Relationships><Relationship Id="rId9" Type="hyperlink" Target="https://example.com/a b" TargetMode="External"/></Relationships>`,
+    "word/comments.xml": `<w:comments ${NS}>
+      <w:comment w:id="1" w:author="Ana Pop" w:date="2026-11-30T10:00:00Z"><w:p w14:paraId="P1">${r("De ce manual?")}</w:p></w:comment>
+      <w:comment w:id="2" w:author="Ion" w:date="2026-11-30T11:00:00Z"><w:p w14:paraId="P2">${r("Așa e mai sigur.")}</w:p></w:comment>
+      <w:comment w:id="3" w:author="Ana Pop" w:date="2026-11-30T12:00:00Z"><w:p w14:paraId="P3">${r("OK")}</w:p></w:comment>
+    </w:comments>`,
+    "word/commentsExtended.xml": `<w15:commentsEx ${NS}><w15:commentEx w15:paraId="P1" w15:done="0"/><w15:commentEx w15:paraId="P2" w15:paraIdParent="P1" w15:done="0"/><w15:commentEx w15:paraId="P3" w15:done="1"/></w15:commentsEx>`,
+  });
+  const { doc, title, stats } = await docxToMdc(docx);
+  assert.equal(title, "Plan");
+  assert.deepEqual(stats, { threads: 2, comments: 3, unanchored: 0, images: 0, skippedToc: false });
+  const [t1, t3] = doc.threads;
+  assert.equal(t1.quote, "tool-uri scrise manual", "anchor snapped to the word start");
+  assert.deepEqual(t1.comments.map((c) => [c.author, c.authorName, c.body]), [["import:ana-pop", "Ana Pop", "De ce manual?"], ["import:ion", "Ion", "Așa e mai sigur."]]);
+  assert.equal(t1.comments[0].at, "2026-11-30T10:00:00+00:00");
+  assert.ok(!t1.resolved && t3.resolved && t3.quote === "1");
+  const plain = doc.body.replace(/<span data-mdc(-end)?="[^"]+"><\/span>/g, "");
+  assert.equal(
+    plain,
+    "# Plan\n\n## Context\n\nAvem 40 de tool-uri scrise **manual** & testate \\<azi\\>.\n\n1. primul\n1. al doilea\n\n[spec](https://example.com/a%20b)\n\n| A | B\\|C |\n| --- | --- |\n| 1 | 2 |\n",
+  );
+  assert.ok(doc.body.includes(`de ${startMarker(t1.id)}tool-uri scrise **manual**${endMarker(t1.id)} &`));
+  const round = parseMdc(serializeMdc(doc));
+  assert.deepEqual(round.threads, doc.threads);
+  assert.equal(anchoredIds(round.body).size, 2);
+  console.log("docx import selftest OK");
 }

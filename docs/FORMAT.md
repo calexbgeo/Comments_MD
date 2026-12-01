@@ -50,7 +50,7 @@ SYSTEM METADATA: ... (rules for agents, see below)
 | `threads[].quote` | The text that was selected when the thread was created (context if the text is later deleted) |
 | `threads[].resolved` | `true` once someone resolved it; `resolvedBy` and `resolvedAt` say who and when |
 | `threads[].resolvedByAi` | `true` if an AI agent resolved it (on behalf of `resolvedBy`) |
-| `comments[].author` | GitHub login (for AI agents: the user they work for; legacy files may have `agent:<name>`) |
+| `comments[].author` | GitHub login (for AI agents: the user they work for; legacy files may have `agent:<name>`). Comments imported from a .docx (Google Docs / Word) have `import:<name>`, since their authors have no GitHub account; `authorName` holds the full name |
 | `comments[].authorName` | Display name (optional) |
 | `comments[].ai` | `true` if an AI agent wrote it; shown as the user's name with an **AI** tag |
 | `comments[].editedAt` | Set when the author edited the comment (optional) |
@@ -97,7 +97,22 @@ repository) are in [`src/lib/rules.ts`](../src/lib/rules.ts). In short:
    its two anchors; one reply = remove it from `comments`; all comments =
    remove all anchors and the whole block.
 
-## 4. Saving and concurrency
+## 4. Importing from Google Docs / Word
+
+The repository page has an **Import from Google Docs or Word** card (and an
+import button on every folder). In Google Docs: *File → Download → Microsoft
+Word (.docx)*. The file is converted in the browser (`src/lib/docx.ts`) and
+committed as a new `.md` in the chosen folder:
+
+- headings, bulleted/numbered lists, bold/italic, links and tables become Markdown;
+  the table of contents is dropped; images are replaced by a placeholder;
+- every comment becomes a thread anchored on the exact commented text (the
+  `.docx` keeps comment ranges), replies stay in the same thread, resolved
+  comments stay resolved; a range that starts or ends inside a word is widened
+  to whole words;
+- authors are `import:<name>` with `authorName` = the name from Google/Word.
+
+## 5. Saving and concurrency
 
 Every save in the app is one commit on the branch (Contents API with the
 blob `sha` that was read). If someone else committed meanwhile, GitHub
