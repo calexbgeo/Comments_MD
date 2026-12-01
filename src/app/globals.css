@@ -135,6 +135,9 @@ h1.title { font-size: 22px; margin: 0 0 16px; }
 }
 .thread.static { position: static; margin-bottom: 10px; }
 .thread.active { border-color: var(--accent); transform: translateX(-8px); box-shadow: 0 2px 12px rgba(26, 115, 232, 0.25); }
+/* The active card, and above all the new-comment box, always sit on top of the others. */
+.thread.active { z-index: 3; }
+.thread[data-tid="__draft"] { z-index: 4; }
 .thread.resolved { opacity: 0.7; }
 .thread .quote { font-size: 12px; color: var(--muted); border-left: 3px solid #fbbc04; padding-left: 8px; margin-bottom: 8px; white-space: pre-wrap; max-height: 3.2em; overflow: hidden; }
 .thread .quote.orphan { border-left-color: var(--line); text-decoration: line-through; }

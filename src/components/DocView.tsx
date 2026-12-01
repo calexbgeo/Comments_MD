@@ -327,6 +327,20 @@ export function DocView({ owner, repo, path, branch: branchParam }: { owner: str
     setPending({ range: range.cloneRange(), start: src?.start ?? 0, end: src?.end ?? 0, quote: range.toString().trim(), top, inCode });
   }
 
+  // Follow the selection wherever it changes (mouse released outside the text,
+  // keyboard, a new selection replacing the old one), once per frame.
+  const onSelectRef = useRef(onSelect);
+  useLayoutEffect(() => { onSelectRef.current = onSelect; });
+  useEffect(() => {
+    let raf = 0;
+    const onChange = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => onSelectRef.current());
+    };
+    document.addEventListener("selectionchange", onChange);
+    return () => { cancelAnimationFrame(raf); document.removeEventListener("selectionchange", onChange); };
+  }, []);
+
   function startDraft() {
     if (!pending || pending.inCode) return;
     draftFocused.current = false;
@@ -419,7 +433,8 @@ export function DocView({ owner, repo, path, branch: branchParam }: { owner: str
       }
       return { el, id, want, h: el.offsetHeight };
     });
-    items.sort((a, b) => a.want - b.want);
+    // Stable order: general comments, then by position in the text, then cards without a position.
+    items.sort((a, b) => (a.want === b.want ? 0 : a.want < b.want ? -1 : 1));
     const gap = 10;
     const tops: number[] = [];
     let y = 0;
@@ -448,6 +463,27 @@ export function DocView({ owner, repo, path, branch: branchParam }: { owner: str
       draftFocused.current = true;
     }
   });
+
+  // Cards change height on their own (typing a reply, editing a comment):
+  // lay them out again so the new-comment box and the active card push the others away.
+  useEffect(() => {
+    const side = sideRef.current;
+    if (!side || typeof ResizeObserver === "undefined") return;
+    const heights = new WeakMap<Element, number>();
+    const ro = new ResizeObserver((entries) => {
+      let changed = false;
+      for (const e of entries) {
+        const h = Math.round(e.borderBoxSize?.[0]?.blockSize ?? e.contentRect.height);
+        if (heights.get(e.target) !== h) { heights.set(e.target, h); changed = true; }
+      }
+      if (changed) setTick((t) => t + 1);
+    });
+    const observeAll = () => side.querySelectorAll("[data-tid]").forEach((el) => ro.observe(el));
+    observeAll();
+    const mo = new MutationObserver(observeAll);
+    mo.observe(side, { childList: true });
+    return () => { ro.disconnect(); mo.disconnect(); };
+  }, []);
 
   useEffect(() => {
     const onResize = () => setTick((t) => t + 1);
