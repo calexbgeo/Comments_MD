@@ -150,7 +150,20 @@ h1.title { font-size: 22px; margin: 0 0 16px; }
 .allc .badge { font-size: 11px; padding: 0 6px; border-radius: 8px; background: #e6f4ea; color: var(--ok); }
 .allc .badge.open { background: #fef7e0; color: #b06000; }
 .thread .actions { display: flex; gap: 6px; justify-content: flex-end; margin-top: 8px; }
-.thread .head { display: flex; justify-content: flex-end; gap: 4px; margin: -4px -4px 4px 0; }
+.thread .head { display: flex; align-items: center; justify-content: flex-end; gap: 4px; margin: -4px -4px 4px 0; }
+.thread.general { border-left: 3px solid var(--muted); }
+.thread .generaltag { font-size: 11px; padding: 1px 6px; border-radius: 8px; background: #eef0f3; color: var(--muted); }
+.comment .cacts { margin-left: auto; display: flex; gap: 2px; opacity: 0; transition: opacity 0.1s; }
+.comment:hover .cacts, .thread.active .comment .cacts { opacity: 1; }
+.btn.tiny { padding: 0 5px; font-size: 12px; line-height: 20px; height: 22px; }
+.totop {
+  position: fixed; right: 24px; bottom: 24px; z-index: 50;
+  width: 40px; height: 40px; border-radius: 50%;
+  border: 1px solid var(--line); background: var(--paper); box-shadow: var(--shadow);
+  font-size: 18px; cursor: pointer; color: inherit;
+}
+.totop:hover { background: #e8f0fe; }
+@media (hover: none) { .comment .cacts { opacity: 1; } }
 .sidehead { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin: 0 0 8px; }
 
 /* ---------- editor ---------- */

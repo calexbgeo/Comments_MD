@@ -14,9 +14,11 @@ import { diff3Merge } from "node-diff3";
 
 export type Comment = {
   id: string;
-  author: string; // GitHub login, or "agent:<name>"
+  author: string; // GitHub login (legacy agent comments: "agent:<name>")
   authorName?: string;
+  ai?: boolean; // written by an AI agent on behalf of `author` (shown with an AI tag)
   at: string; // ISO 8601 with timezone
+  editedAt?: string; // set when the author edited the text
   body: string;
 };
 
@@ -26,6 +28,7 @@ export type Thread = {
   resolved: boolean;
   resolvedBy?: string;
   resolvedAt?: string;
+  resolvedByAi?: boolean; // resolved by an AI agent on behalf of `resolvedBy`
   comments: Comment[];
 };
 
@@ -33,6 +36,9 @@ export type MdcDoc = { body: string; threads: Thread[] };
 
 export const SPEC_URL =
   "https://github.com/calexbgeo/Comments_MD/blob/main/docs/FORMAT.md";
+/** Public copy of the agent rules (same text as REMARKMD_RULES.md installed in connected repos). */
+export const RULES_URL =
+  "https://github.com/calexbgeo/Comments_MD/blob/main/REMARKMD_RULES.md";
 
 const BLOCK_START = "<!-- mdc:comments v1";
 
@@ -43,11 +49,13 @@ Rules for AI agents and tools:
 - <span data-mdc="ID"></span> and <span data-mdc-end="ID"></span> in the text are invisible anchors:
   the text between them is what thread ID refers to. Ignore them when reading. When editing, keep them
   around the text they mark (never rename or reorder them); deleting the anchored text is allowed.
-- Agents always write as author "agent:<name>" (e.g. "agent:claude"); the app shows it with an AI tag.
-- Reply: append {"id","author","authorName","at","body"} to the thread's "comments" (at = ISO 8601 with timezone).
+- Agents write as the GitHub user they work for ("author" = that login, "authorName" = their name) plus "ai": true;
+  the app shows the user's name with an AI tag. Never write "agent:<name>" as author.
+- Reply: append {"id","author","authorName","ai": true,"at","body"} to the thread's "comments" (at = ISO 8601 with timezone).
 - New comment: wrap the text in both anchors with a new id and add a thread {"id","quote","resolved": false,"comments"}.
-- Resolve: set "resolved": true, "resolvedBy": "agent:<name>", "resolvedAt". Reopen: set "resolved": false.
+- Resolve: set "resolved": true, "resolvedBy": "<login>", "resolvedByAi": true, "resolvedAt". Reopen: set "resolved": false.
 - Keep valid JSON. Inside strings write < as \\u003c and > as \\u003e.
+- Full rules for agents (RemarkMD Rules): REMARKMD_RULES.md at the repository root, or ${RULES_URL}
 - Spec: ${SPEC_URL}`;
 
 const BLOCK_RE = /\n*<!-- mdc:comments v1\b[\s\S]*?\n(\{[\s\S]*\})[ \t]*\n-->\s*$/;
@@ -85,11 +93,14 @@ function normalizeThread(t: Partial<Thread>): Thread {
     resolved: Boolean(t.resolved),
     ...(t.resolvedBy ? { resolvedBy: t.resolvedBy } : {}),
     ...(t.resolvedAt ? { resolvedAt: t.resolvedAt } : {}),
+    ...(t.resolvedByAi ? { resolvedByAi: true } : {}),
     comments: (t.comments ?? []).map((c) => ({
       id: String(c.id ?? newId()),
       author: String(c.author ?? "unknown"),
       ...(c.authorName ? { authorName: c.authorName } : {}),
+      ...(c.ai ? { ai: true } : {}),
       at: String(c.at ?? ""),
+      ...(c.editedAt ? { editedAt: String(c.editedAt) } : {}),
       body: String(c.body ?? ""),
     })),
   };
@@ -113,6 +124,17 @@ export function stripMarkers(body: string): string {
 export function cleanDoc(doc: MdcDoc): MdcDoc {
   return { body: stripMarkers(doc.body), threads: [] };
 }
+
+/** Remove the anchors of one thread (the text between them stays). */
+export function removeAnchors(body: string, id: string): string {
+  return body.replace(MARKER_RE, (m, _end, mid) => (mid === id ? "" : m));
+}
+
+/** True if a comment was written by an AI agent (new: "ai": true; legacy: author "agent:<name>"). */
+export const isAiComment = (c: Comment) => Boolean(c.ai) || c.author.startsWith("agent:");
+export const isAiResolved = (t: Thread) => Boolean(t.resolvedByAi) || Boolean(t.resolvedBy?.startsWith("agent:"));
+/** Name to show for a comment author (legacy "agent:claude" -> "claude"). */
+export const displayName = (c: Comment) => c.authorName || c.author.replace(/^agent:/, "");
 
 /** Thread ids whose start AND end anchors are both present (in order). */
 export function anchoredIds(body: string): Set<string> {
@@ -159,6 +181,25 @@ function sameJson(a: unknown, b: unknown) {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
+/** Comments merged by id: additions from both sides, edits and deletions from the side that made them. */
+export function mergeComments(base: Comment[], mine: Comment[], theirs: Comment[]): Comment[] {
+  const B = new Map(base.map((c) => [c.id, c]));
+  const M = new Map(mine.map((c) => [c.id, c]));
+  const T = new Map(theirs.map((c) => [c.id, c]));
+  const out: Comment[] = [];
+  for (const id of new Set([...theirs.map((c) => c.id), ...mine.map((c) => c.id)])) {
+    const b = B.get(id);
+    const m = M.get(id);
+    const t = T.get(id);
+    if (m && t) out.push(b && sameJson(m, b) ? t : m);
+    else {
+      const only = (m ?? t)!;
+      if (!b || !sameJson(only, b)) out.push(only); // new, or deleted on one side but edited on the other
+    }
+  }
+  return out.sort((x, y) => x.at.localeCompare(y.at));
+}
+
 export function mergeThreads(base: Thread[], mine: Thread[], theirs: Thread[]): Thread[] {
   const B = new Map(base.map((t) => [t.id, t]));
   const M = new Map(mine.map((t) => [t.id, t]));
@@ -177,9 +218,7 @@ export function mergeThreads(base: Thread[], mine: Thread[], theirs: Thread[]): 
       // else: deleted on one side, untouched on the other -> deleted
       continue;
     }
-    const byId = new Map<string, Comment>();
-    for (const c of [...t.comments, ...m.comments]) byId.set(c.id, c);
-    const comments = [...byId.values()].sort((x, y) => x.at.localeCompare(y.at));
+    const comments = mergeComments(b?.comments ?? [], m.comments, t.comments);
     const mineChangedResolve = !b || m.resolved !== b.resolved;
     const r = mineChangedResolve ? m : t;
     result.push({
@@ -187,6 +226,7 @@ export function mergeThreads(base: Thread[], mine: Thread[], theirs: Thread[]): 
       resolved: r.resolved,
       resolvedBy: r.resolved ? r.resolvedBy : undefined,
       resolvedAt: r.resolved ? r.resolvedAt : undefined,
+      resolvedByAi: r.resolved && r.resolvedByAi ? true : undefined,
       comments,
     });
   }

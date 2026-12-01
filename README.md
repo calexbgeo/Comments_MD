@@ -20,6 +20,9 @@ comentariile, răspunde la ele și le pot rezolva direct în fișiere.
 - Comentariul apare **în dreapta**, aliniat cu textul, iar textul comentat e evidențiat cu galben.
 - **Reply**: oricine, inclusiv autorul, poate răspunde la orice comentariu.
 - **Resolve / Redeschide**: oricine poate marca un thread ca rezolvat sau îl poate redeschide.
+- **Editează**: îți poți edita propriile comentarii (✎); apar cu mențiunea „editat”.
+- **Șterge**: oricine poate șterge un comentariu (🗑). Ștergerea primului comentariu șterge tot thread-ul. Butonul **🗑 Șterge toate comentariile** din bara de sus golește documentul de comentarii.
+- **Comentarii generale**: dacă textul comentat e șters, comentariul urcă sus în coloana din dreapta, ca un comentariu general.
 - **Toate comentariile**: un panou cu toate thread-urile, filtrate pe Deschise sau Rezolvate. Click pe unul te duce la textul comentat.
 - Fiecare comentariu păstrează **autorul** (contul GitHub) și **data + ora**.
 
@@ -39,7 +42,7 @@ comentariile, răspunde la ele și le pot rezolva direct în fișiere.
 ### Pentru agenți AI
 - Comentariile stau **în același fișier `.md`**: ancore invizibile în text și un bloc JSON la final, invizibil la randare, inclusiv pe GitHub.
 - Agenții care au acces la codul din repo lucrează **direct în fișiere**: **adaugă comentarii noi**, **răspund** și **rezolvă** thread-uri, apoi fac commit.
-- Tot ce scrie un agent apare cu autorul `agent:<nume>` și cu eticheta **AI** în aplicație.
+- Agentul scrie în numele utilizatorului GitHub pentru care lucrează (contul cu care te conectezi în RemarkMD), iar în aplicație apare cu numele acestuia și eticheta **AI**.
 - Formatul e documentat în [`docs/FORMAT.md`](docs/FORMAT.md) și în `REMARKMD_RULES.md`, care se adaugă în fiecare repo conectat. Dacă un repo are regulile dintr-o versiune mai veche, aplicația oferă butonul **Actualizează regulile**.
 
 ---
@@ -78,7 +81,7 @@ Apasă **🕘 Istoric versiuni**, alege o versiune ca s-o vezi și, dacă vrei, 
 
 ### 6. Lucrează cu agenți AI
 Cere-i agentului (de exemplu Claude Code) să lucreze pe repo: *„Citește comentariile deschise din docs/plan.md și rezolvă-le”*.
-Agentul găsește regulile în `REMARKMD_RULES.md`, răspunde în thread ca `agent:<nume>` și marchează ce a rezolvat.
+Agentul găsește regulile în `REMARKMD_RULES.md`, răspunde în thread în numele tău, cu eticheta **AI**, și marchează ce a rezolvat.
 Poate și să lase comentarii noi, de exemplu: *„Fă review la docs/plan.md și lasă comentarii unde vezi probleme”*.
 Apasă **↻ Refresh** în aplicație ca să-i vezi răspunsurile.
 

@@ -3,12 +3,12 @@
  * agent working there (with direct access to the files) knows how to read,
  * add, answer and resolve RemarkMD comments.
  */
-import { SPEC_URL } from "./mdc";
+import { SPEC_URL } from "./mdc.ts";
 
 export const RULES_PATH = "REMARKMD_RULES.md";
 /** Names the rules file had in earlier versions; migrated to RULES_PATH on update. */
 export const OLD_RULES_PATHS = ["MD_COMMENTS_RULES.md"];
-export const RULES_VERSION = "3";
+export const RULES_VERSION = "4";
 const RULES_MARK = `<!-- mdc-rules v${RULES_VERSION} -->`;
 /** Matches the first line of any version of our rules file. */
 export const RULES_MARK_RE = /^<!-- mdc-rules v(\d+) -->/;
@@ -21,7 +21,8 @@ Markdown files in this repository can contain review comments made with
 **RemarkMD** (Google Docs-style comments, stored in the \`.md\` file itself).
 People add them in the RemarkMD app. **AI agents work on them directly in the
 files**: read them, add new comments, reply, and resolve, by editing the \`.md\`
-file and committing. The app shows agent comments with an **AI** tag.
+file and committing. Agents write **in the name of the GitHub user they work
+for**, and the app shows those comments with that user's name and an **AI** tag.
 
 Full specification: ${SPEC_URL}
 
@@ -63,24 +64,34 @@ the file:
 | \`threads[].id\` | Same id as the two anchors in the text |
 | \`threads[].quote\` | The commented text, as plain text (context if the text is deleted later) |
 | \`threads[].resolved\` | \`false\` = open, \`true\` = resolved; \`resolvedBy\` and \`resolvedAt\` say who and when |
-| \`comments[].author\` | GitHub login for people, **\`agent:<name>\` for AI agents** |
+| \`comments[].author\` | GitHub login of the person (for agents: the person the agent works for) |
 | \`comments[].authorName\` | Display name (optional) |
+| \`comments[].ai\` | **\`true\` when an AI agent wrote the comment** (shows the AI tag) |
+| \`comments[].editedAt\` | Set when the author edited the comment (optional) |
+| \`threads[].resolvedByAi\` | \`true\` when an AI agent resolved the thread |
 | \`comments[].at\` | ISO 8601 date-time with timezone, e.g. \`2026-11-30T18:05:00+02:00\` |
 | \`comments[].body\` | Plain text (no Markdown rendering) |
 
 Inside JSON strings, \`<\` is written as \`\\u003c\` and \`>\` as \`\\u003e\`, so the
 text \`-->\` can never end the HTML comment early.
 
-## 2. Your agent identity (the AI tag)
+## 2. Your identity: the user's GitHub name + the AI tag
 
-Everything an agent writes must be tagged as coming from an agent:
+You write in the name of the GitHub user you work for (the account they use
+to sign in to RemarkMD with GitHub), and you mark everything as AI-written:
 
-- \`"author": "agent:<name>"\`, lowercase, no spaces: \`agent:claude\`, \`agent:codex\`, \`agent:copilot\`.
-- \`"authorName": "<Name>"\`, e.g. \`"Claude"\`.
-- \`"resolvedBy": "agent:<name>"\` when you resolve.
+- \`"author": "<their GitHub login>"\`, e.g. \`"ana-pop"\`.
+- \`"authorName": "<their display name>"\` (or the login if they have none).
+- \`"ai": true\` on every comment you write. This is what shows the **AI** tag.
+- When you resolve: \`"resolvedBy": "<their GitHub login>"\` and \`"resolvedByAi": true\`.
 
-Never write a person's GitHub login as the author of something you wrote.
-The \`agent:\` prefix is what makes the app show the **AI** tag.
+How to find the user: run \`gh api user --jq '.login + " " + (.name // "")'\`
+(GitHub CLI, signed in as them). If that is not available, use the login
+they told you, or ask them for their GitHub username. Do not invent one.
+
+Do not put your own name (e.g. "Claude") as author or authorName, and do not
+use the old \`"agent:<name>"\` author form (still shown with the AI tag in
+older files, but no longer written).
 
 ## 3. Reading
 
@@ -112,7 +123,7 @@ The \`agent:\` prefix is what makes the app show the **AI** tag.
      "quote": "text",
      "resolved": false,
      "comments": [
-       { "id": "<new id>", "author": "agent:<name>", "authorName": "<Name>", "at": "<ISO 8601>", "body": "<your comment>" }
+       { "id": "<new id>", "author": "<login>", "authorName": "<Name>", "ai": true, "at": "<ISO 8601>", "body": "<your comment>" }
      ]
    }
    \`\`\`
@@ -134,10 +145,10 @@ The \`agent:\` prefix is what makes the app show the **AI** tag.
 
 Append a comment to the end of the thread's \`comments\` array:
 
-\`{"id": "<new id>", "author": "agent:<name>", "authorName": "<Name>", "at": "<ISO 8601>", "body": "<text>"}\`
+\`{"id": "<new id>", "author": "<login>", "authorName": "<Name>", "ai": true, "at": "<ISO 8601>", "body": "<text>"}\`
 
 - Comment ids: 8 random characters from \`a-z0-9\`, unique within the thread.
-- Never edit or delete other people's comments.
+- Never edit other people's comments. Delete comments only when asked to.
 - When you changed the document because of a thread, say what you changed
   (e.g. "Moved the launch to April in section 3.").
 
@@ -146,12 +157,12 @@ Append a comment to the end of the thread's \`comments\` array:
 Only after doing what the thread asked (or when the thread says it is done):
 
 1. Usually add a short reply first that says what you did.
-2. Set \`"resolved": true\`, \`"resolvedBy": "agent:<name>"\`,
+2. Set \`"resolved": true\`, \`"resolvedBy": "<login>"\`, \`"resolvedByAi": true\`,
    \`"resolvedAt": "<ISO 8601>"\`.
 3. Keep the thread and its anchors in the file. Resolving does **not** delete
    anything.
 
-**Reopening:** set \`"resolved": false\` and remove \`resolvedBy\` and \`resolvedAt\`.
+**Reopening:** set \`"resolved": false\` and remove \`resolvedBy\`, \`resolvedByAi\` and \`resolvedAt\`.
 Do not resolve a thread you only disagree with: reply instead and leave it open.
 
 ## 7. Editing the document text
@@ -159,7 +170,7 @@ Do not resolve a thread you only disagree with: reply instead and leave it open.
 1. Keep every anchor next to the text it marks. Never rename, move apart,
    reorder or duplicate anchors.
 2. Deleting anchored text is allowed; keep the thread in the JSON (the app
-   shows it as "text deleted").
+   then shows it at the top as a general comment).
 3. Do not reformat the whole file. Change only what the task needs.
 
 ## 8. Before you commit
@@ -178,9 +189,13 @@ Quick check (Node.js) that the block parses:
 node -e 'const s=require("fs").readFileSync(process.argv[1],"utf8");const m=/<!-- mdc:comments v1\\b[\\s\\S]*?\\n(\\{[\\s\\S]*\\})[ \\t]*\\n-->\\s*$/.exec(s);if(!m)throw "no block";console.log(JSON.parse(m[1]).threads.length+" threads OK")' docs/plan.md
 \`\`\`
 
-## 9. Removing all comments
+## 9. Deleting comments
 
-Only when explicitly asked: remove every anchor and the whole threads block.
+Only when explicitly asked:
+
+- **One thread:** remove it from \`threads\` and remove its two anchors (keep the text between them).
+- **One reply:** remove it from the thread's \`comments\`.
+- **All comments:** remove every anchor and the whole threads block.
 `;
 
 const pointerFor = (path: string) => `${POINTER_MARK}

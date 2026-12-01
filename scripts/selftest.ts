@@ -39,3 +39,41 @@ assert.equal(clean, body);
 const broken = raw.replace('"threads"', '"threads" oops');
 assert.ok(parseMdc(broken).parseError && parseMdc(broken).body.includes("oops"));
 console.log("mdc selftest OK");
+
+// comment merge: A edits c1, B deletes nothing but adds c3; then A deletes c3 later etc.
+{
+  const { mergeComments, removeAnchors } = await import("../src/lib/mdc.ts");
+  const c1 = { id: "c1", author: "ana", at: "1", body: "x" };
+  const c2 = { id: "c2", author: "ion", at: "2", body: "y" };
+  const c3 = { id: "c3", author: "ion", at: "3", body: "z" };
+  // mine edits c1, theirs adds c3
+  let r = mergeComments([c1, c2], [{ ...c1, body: "x2", editedAt: "4" }, c2], [c1, c2, c3]);
+  assert.deepEqual(r.map((c) => c.body), ["x2", "y", "z"]);
+  // mine deletes c2, theirs untouched -> deleted
+  r = mergeComments([c1, c2], [c1], [c1, c2]);
+  assert.deepEqual(r.map((c) => c.id), ["c1"]);
+  // theirs edits c2 that mine deleted -> kept
+  r = mergeComments([c1, c2], [c1], [c1, { ...c2, body: "y2" }]);
+  assert.deepEqual(r.map((c) => c.body), ["x", "y2"]);
+  // theirs edits, mine untouched -> theirs
+  r = mergeComments([c1], [c1], [{ ...c1, body: "t" }]);
+  assert.equal(r[0].body, "t");
+  // removing one thread's anchors keeps the text and other anchors
+  const two = insertAnchor(withAnchor, withAnchor.indexOf("Al doilea"), withAnchor.indexOf("Al doilea") + 9, "t2");
+  const without = removeAnchors(two, "t1");
+  assert.ok(!anchoredIds(without).has("t1") && anchoredIds(without).has("t2"));
+  assert.equal(removeAnchors(without, "t2"), body);
+  // ai / editedAt survive a round trip
+  const aiDoc: MdcDoc = { body, threads: [{ id: "t9", quote: "", resolved: true, resolvedBy: "ana", resolvedByAi: true, comments: [{ id: "c", author: "ana", ai: true, at: "1", editedAt: "2", body: "b" }] }] };
+  assert.deepEqual(parseMdc(serializeMdc(aiDoc)).threads, aiDoc.threads);
+  console.log("comment merge / delete selftest OK");
+}
+
+// the public rules copy linked from the comments block is up to date
+{
+  const { readFileSync } = await import("node:fs");
+  const { RULES_MD } = await import("../src/lib/rules.ts");
+  assert.equal(readFileSync(new URL("../REMARKMD_RULES.md", import.meta.url), "utf8"), RULES_MD, "run node scripts/write-rules.ts");
+  assert.ok(raw.includes("REMARKMD_RULES.md"), "comments block links to the rules");
+  console.log("rules copy OK");
+}

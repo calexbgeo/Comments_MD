@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { api, ApiError, fmtDate, nowIso, qs, useMe } from "@/lib/client";
 import {
-  anchoredIds, cleanDoc, insertAnchor, mergeDocs, newId, parseMdc, serializeMdc,
+  anchoredIds, cleanDoc, displayName, insertAnchor, mergeDocs, newId, parseMdc, removeAnchors, serializeMdc,
   type MdcDoc, type Thread,
 } from "@/lib/mdc";
 import { renderMarkdown, selectionToSource, threadRange } from "@/lib/render";
@@ -168,6 +168,40 @@ export function DocView({ owner, repo, path, branch: branchParam }: { owner: str
       `${resolved ? "resolve" : "reopen"}(${login}): ${path} — thread ${id}`,
     ).then((ok) => { if (ok && resolved && !showResolved) setActiveId(null); });
 
+  const editComment = (tid: string) => (cid: string, text: string) =>
+    commit(
+      (d) => ({
+        ...d,
+        threads: d.threads.map((t) => (t.id !== tid ? t : {
+          ...t,
+          comments: t.comments.map((c) => (c.id === cid && c.author === login ? { ...c, body: text, editedAt: nowIso() } : c)),
+        })),
+      }),
+      `edit-comment(${login}): ${path} — "${short(text)}"`,
+    );
+
+  const deleteComment = (tid: string) => (cid: string) => {
+    if (!confirm("Ștergi acest comentariu?")) return;
+    commit(
+      (d) => ({ ...d, threads: d.threads.map((t) => (t.id !== tid ? t : { ...t, comments: t.comments.filter((c) => c.id !== cid) })) }),
+      `delete-comment(${login}): ${path} — thread ${tid}`,
+    );
+  };
+
+  const deleteThread = (tid: string) => () => {
+    if (!confirm("Ștergi tot thread-ul, cu toate răspunsurile? (Rămâne doar în istoricul Git.)")) return;
+    commit(
+      (d) => ({ body: removeAnchors(d.body, tid), threads: d.threads.filter((t) => t.id !== tid) }),
+      `delete-thread(${login}): ${path} — thread ${tid}`,
+    ).then((ok) => { if (ok) setActiveId(null); });
+  };
+
+  async function deleteAll() {
+    if (!confirm(`Ștergi toate comentariile din document (${threads.length} thread-uri, inclusiv cele rezolvate)? Textul rămâne neschimbat; comentariile rămân doar în istoricul Git.`)) return;
+    const ok = await commit((d) => d, `clean(${login}): ${path} — remove all comments`, { clean: true });
+    if (ok) { setActiveId(null); setListOpen(false); }
+  }
+
   async function saveEdit(clean = false) {
     if (clean && !confirm("Salvezi documentul fără niciun comentariu? Toate thread-urile vor fi șterse (rămân doar în istoricul Git).")) return;
     const body = editBody;
@@ -252,7 +286,10 @@ export function DocView({ owner, repo, path, branch: branchParam }: { owner: str
   const rendered = useMemo(() => renderMarkdown(body, { resolveImage }), [body, resolveImage]);
   const anchored = useMemo(() => anchoredIds(body), [body]);
   const threads = shown?.threads ?? [];
-  const visibleThreads = threads.filter((t) => showResolved || !t.resolved);
+  // Threads whose text was deleted become general comments, shown at the top.
+  const visibleThreads = threads
+    .filter((t) => showResolved || !t.resolved)
+    .sort((a, b) => Number(anchored.has(a.id)) - Number(anchored.has(b.id)));
   const openCount = threads.filter((t) => !t.resolved).length;
   // "All comments" list: newest activity first.
   const lastAt = (t: Thread) => t.comments.reduce((m, c) => (c.at > m ? c.at : m), t.resolvedAt ?? "");
@@ -375,6 +412,7 @@ export function DocView({ owner, repo, path, branch: branchParam }: { owner: str
       const id = el.dataset.tid!;
       let want = Number.POSITIVE_INFINITY;
       if (id === "__draft" && draft) want = draft.top + paper.getBoundingClientRect().top - sideTop;
+      else if (!anchored.has(id)) want = Number.NEGATIVE_INFINITY; // general comment: stacked at the top
       else {
         const r = ranges.get(id);
         if (r) want = r.getBoundingClientRect().top - sideTop;
@@ -449,6 +487,11 @@ export function DocView({ owner, repo, path, branch: branchParam }: { owner: str
             <button className={`btn small${history ? " primary" : ""}`} onClick={() => { setListOpen(false); if (history) { setHistory(null); setOld(null); } else loadHistory(); }}>
               🕘 Istoric versiuni
             </button>
+            {canWrite && threads.length > 0 && (
+              <button className="btn small danger" onClick={deleteAll} disabled={busy || !cur} title="Șterge toate comentariile și ancorele lor din document">
+                🗑 Șterge toate comentariile
+              </button>
+            )}
             <label className="row" style={{ fontSize: 13, gap: 4 }}>
               <input type="checkbox" checked={showResolved} onChange={(e) => setShowResolved(e.target.checked)} /> Arată rezolvate
             </label>
@@ -538,12 +581,12 @@ export function DocView({ owner, repo, path, branch: branchParam }: { owner: str
                 return (
                   <button key={t.id} className="item" onClick={() => goToThread(t)}>
                     {t.quote && <div className={`quote${anchored.has(t.id) ? "" : " orphan"}`}>{t.quote}</div>}
-                    <div className="first">{first ? <><b>{first.authorName || first.author}:</b> {first.body}</> : <i>(fără text)</i>}</div>
+                    <div className="first">{first ? <><b>{displayName(first)}:</b> {first.body}</> : <i>(fără text)</i>}</div>
                     <div className="meta row" style={{ gap: 6, flexWrap: "wrap" }}>
                       <span className={`badge${t.resolved ? "" : " open"}`}>{t.resolved ? "Rezolvat" : "Deschis"}</span>
                       {first && <span>{fmtDate(first.at)}</span>}
-                      {t.comments.length > 1 && <span>· {t.comments.length - 1} răspunsuri, ultimul {last.authorName || last.author}</span>}
-                      {!anchored.has(t.id) && <span>· text șters</span>}
+                      {t.comments.length > 1 && <span>· {t.comments.length - 1} răspunsuri, ultimul {displayName(last)}</span>}
+                      {!anchored.has(t.id) && <span>· comentariu general (text șters)</span>}
                     </div>
                   </button>
                 );
@@ -578,9 +621,13 @@ export function DocView({ owner, repo, path, branch: branchParam }: { owner: str
                   active={activeId === t.id}
                   canWrite={canWrite}
                   busy={busy}
+                  login={login}
                   onActivate={() => setActiveId(t.id)}
                   onReply={reply(t.id)}
                   onResolve={resolve(t.id)}
+                  onEdit={editComment(t.id)}
+                  onDeleteComment={deleteComment(t.id)}
+                  onDeleteThread={deleteThread(t.id)}
                 />
               ))}
               {shown && visibleThreads.length === 0 && !draft && (

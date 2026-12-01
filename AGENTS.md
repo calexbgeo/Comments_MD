@@ -27,3 +27,5 @@ keep anchors when editing, reply/resolve only by editing the JSON as described.
 - `src/components/DocView.tsx`: document page (comments, editing, history, saving).
 - `src/app/api/*`: thin GitHub proxy (OAuth/token session in an encrypted cookie).
 - `scripts/selftest.ts`: run `node scripts/selftest.ts` after changing the format.
+- `src/lib/rules.ts`: agent rules; after changing them run `node scripts/write-rules.ts`
+  to refresh the public copy `REMARKMD_RULES.md` (linked from every comments block).
