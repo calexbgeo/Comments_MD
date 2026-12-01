@@ -28,6 +28,7 @@ const PATHS = {
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   trash: <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4.5A1.5 1.5 0 0 1 10.5 3h3A1.5 1.5 0 0 1 15 4.5V7" />,
   edit: <path d="M4 20h4L19 9a2.1 2.1 0 0 0-4-4L4 16Zm9.5-13.5l4 4" />,
+  rename: <path d="M3 8h9M3 12h6M3 16h9M17 5v14M14.5 5h5M14.5 19h5" />,
   refresh: (
     <>
       <path d="M20 11a8 8 0 0 0-14.6-4.5L4 8" />

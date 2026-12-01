@@ -42,10 +42,12 @@ type Props = {
   docHref: (path: string) => string;
   onNewIn?: (folder: string) => void;
   onImportIn?: (folder: string) => void;
+  onDelete?: (path: string) => void;
+  onRename?: (path: string) => void;
 };
 
 /** Markdown files shown in their folder structure, with collapsible folders and search. */
-export function FileTree({ files, storageKey, docHref, onNewIn, onImportIn }: Props) {
+export function FileTree({ files, storageKey, docHref, onNewIn, onImportIn, onDelete, onRename }: Props) {
   const [q, setQ] = useState("");
   const tree = useMemo(() => buildTree(files), [files]);
   const [open, setOpen] = useState<Set<string> | null>(null);
@@ -118,6 +120,24 @@ export function FileTree({ files, storageKey, docHref, onNewIn, onImportIn }: Pr
               <Icon name="file" />
               <span className="grow name">{f.path.split("/").pop()}</span>
               <span className="muted count">{(f.size / 1024).toFixed(1)} KB</span>
+              {onRename && (
+                <button
+                  className="btn ghost small newin"
+                  title={`Redenumește sau mută ${f.path}`}
+                  onClick={(e) => { e.preventDefault(); e.stopPropagation(); onRename(f.path); }}
+                >
+                  <Icon name="rename" size={14} />
+                </button>
+              )}
+              {onDelete && (
+                <button
+                  className="btn ghost small newin"
+                  title={`Șterge ${f.path}`}
+                  onClick={(e) => { e.preventDefault(); e.stopPropagation(); onDelete(f.path); }}
+                >
+                  <Icon name="trash" size={14} />
+                </button>
+              )}
             </Link>
           </li>
         ))}

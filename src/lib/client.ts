@@ -55,6 +55,19 @@ export function parseRepoInput(input: string): { owner: string; repo: string } |
   return m ? { owner: m[1], repo: m[2] } : null;
 }
 
+/**
+ * Asks for a document's new path (folder included). Returns the cleaned path
+ * (".md" added if missing), or null if cancelled or unchanged.
+ */
+export function askNewDocPath(current: string): string | null {
+  const input = prompt("Numele nou al documentului. Poți schimba și folderul (ex: docs/plan.md).", current);
+  if (input === null) return null;
+  let to = input.trim().replace(/^\/+|\/+$/g, "").replace(/\/{2,}/g, "/");
+  if (!to) return null;
+  if (!/\.(md|markdown)$/i.test(to)) to += ".md";
+  return to === current ? null : to;
+}
+
 export const qs = (o: Record<string, string>) => new URLSearchParams(o).toString();
 
 export function fmtDate(iso: string) {

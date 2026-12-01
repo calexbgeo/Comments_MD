@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { api, ApiError, fmtDate, nowIso, qs, useMe } from "@/lib/client";
+import { api, ApiError, askNewDocPath, fmtDate, nowIso, qs, useMe } from "@/lib/client";
 import {
   anchoredIds, cleanDoc, displayName, insertAnchor, mergeDocs, newId, parseMdc, removeAnchors, serializeMdc, startMarker,
   type MdcDoc, type Thread,
@@ -25,6 +26,7 @@ export function DocView({ owner, repo, path, branch: branchParam }: { owner: str
   const me = useMe();
   const { info, error: repoErr, branch } = useRepo(owner, repo, branchParam);
   const login = me?.user?.login ?? "";
+  const router = useRouter();
 
   const [cur, setCur] = useState<Loaded | null>(null); // latest version from GitHub
   const [old, setOld] = useState<{ commit: Commit; doc: MdcDoc; raw: string } | null>(null); // history view
@@ -51,6 +53,7 @@ export function DocView({ owner, repo, path, branch: branchParam }: { owner: str
   const revealId = useRef<string | null>(null); // card to scroll into view after the next layout
 
   const canWrite = Boolean(info?.canPush) && !old;
+  const filesHref = `/p/${owner}/${repo}${branch ? `?branch=${encodeURIComponent(branch)}` : ""}`;
   const shown = old?.doc ?? cur?.doc ?? null;
 
   /* ---------------- loading ---------------- */
@@ -203,6 +206,42 @@ export function DocView({ owner, repo, path, branch: branchParam }: { owner: str
     if (!confirm(`Ștergi toate comentariile din document (${threads.length} thread-uri, inclusiv cele rezolvate)? Textul rămâne neschimbat; comentariile rămân doar în istoricul Git.`)) return;
     const ok = await commit((d) => d, `clean(${login}): ${path} — remove all comments`, { clean: true });
     if (ok) { setActiveId(null); setListOpen(false); }
+  }
+
+  async function renameDoc() {
+    if (!cur?.sha) return;
+    const to = askNewDocPath(path);
+    if (!to) return;
+    setBusy(true);
+    setError(undefined);
+    try {
+      await api("/api/file", {
+        method: "PATCH",
+        body: JSON.stringify({ owner, repo, branch, from: path, to, sha: cur.sha, message: `docs(${login}): rename ${path} to ${to}` }),
+      });
+      router.replace(`/p/${owner}/${repo}/doc?${qs({ path: to, ...(branch ? { branch } : {}) })}`);
+    } catch (e) {
+      setError((e as Error).message);
+      setBusy(false);
+    }
+  }
+
+  async function deleteDoc() {
+    if (!cur?.sha) return;
+    const n = threads.length;
+    if (!confirm(`Ștergi documentul ${path}${n ? `, cu cele ${n} thread-uri de comentarii` : ""}? Se face un commit; fișierul rămâne în istoricul Git.`)) return;
+    setBusy(true);
+    setError(undefined);
+    try {
+      await api("/api/file", {
+        method: "DELETE",
+        body: JSON.stringify({ owner, repo, branch, path, sha: cur.sha, message: `docs(${login}): delete ${path}` }),
+      });
+      router.push(filesHref);
+    } catch (e) {
+      setError((e as Error).message);
+      setBusy(false);
+    }
   }
 
   async function saveEdit(clean = false) {
@@ -516,7 +555,7 @@ export function DocView({ owner, repo, path, branch: branchParam }: { owner: str
   const crumbs = (
     <>
       <span>/</span>
-      <Link href={`/p/${owner}/${repo}${branch ? `?branch=${encodeURIComponent(branch)}` : ""}`}>{owner}/{repo}</Link>
+      <Link href={filesHref}>{owner}/{repo}</Link>
       <span>/</span>
       <span className="cur" title={path}>{name}</span>
     </>
@@ -543,6 +582,16 @@ export function DocView({ owner, repo, path, branch: branchParam }: { owner: str
             {canWrite && threads.length > 0 && (
               <button className="btn small danger" onClick={deleteAll} disabled={busy || !cur} title="Șterge toate comentariile și ancorele lor din document">
                 <Icon name="trash" /> Șterge toate comentariile
+              </button>
+            )}
+            {canWrite && (
+              <button className="btn small" onClick={renameDoc} disabled={busy || !cur?.sha} title="Schimbă numele sau folderul documentului">
+                <Icon name="rename" /> Redenumește
+              </button>
+            )}
+            {canWrite && (
+              <button className="btn small danger" onClick={deleteDoc} disabled={busy || !cur?.sha} title="Șterge fișierul din repo (rămâne în istoricul Git)">
+                <Icon name="trash" /> Șterge documentul
               </button>
             )}
             <label className="row" style={{ fontSize: 13, gap: 4 }}>

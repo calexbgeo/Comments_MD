@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { api, qs, useMe } from "@/lib/client";
+import { api, askNewDocPath, qs, useMe } from "@/lib/client";
 import { serializeMdc } from "@/lib/mdc";
 import { docxToMdc, type DocxImport } from "@/lib/docx";
 import { TopBar } from "./TopBar";
@@ -78,6 +78,41 @@ export function FilesView({ owner, repo, branch: branchParam }: { owner: string;
       location.href = docHref(path);
     } catch (e) {
       setErr((e as Error).message);
+      setBusy(false);
+    }
+  }
+
+  async function deleteFile(path: string) {
+    if (!confirm(`Ștergi documentul ${path}, cu toate comentariile lui? Se face un commit; fișierul rămâne în istoricul Git.`)) return;
+    setBusy(true);
+    setErr(undefined);
+    try {
+      await api("/api/file", {
+        method: "DELETE",
+        body: JSON.stringify({ owner, repo, branch, path, sha: null, message: `docs: delete ${path}` }),
+      });
+      setFiles((fs) => fs?.filter((f) => f.path !== path) ?? null);
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function renameFile(path: string) {
+    const to = askNewDocPath(path);
+    if (!to) return;
+    setBusy(true);
+    setErr(undefined);
+    try {
+      await api("/api/file", {
+        method: "PATCH",
+        body: JSON.stringify({ owner, repo, branch, from: path, to, sha: null, message: `docs: rename ${path} to ${to}` }),
+      });
+      await load();
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
       setBusy(false);
     }
   }
@@ -178,6 +213,8 @@ export function FilesView({ owner, repo, branch: branchParam }: { owner: string;
               docHref={docHref}
               onNewIn={info?.canPush ? newIn : undefined}
               onImportIn={info?.canPush ? importIn : undefined}
+              onDelete={info?.canPush && !busy ? deleteFile : undefined}
+              onRename={info?.canPush && !busy ? renameFile : undefined}
             />
           )}
         </div>
