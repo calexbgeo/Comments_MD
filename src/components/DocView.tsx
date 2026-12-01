@@ -414,6 +414,7 @@ export function DocView({ owner, repo, path, branch: branchParam }: { owner: str
     // Place cards next to their text, without overlapping.
     if (window.matchMedia("(max-width: 900px)").matches) {
       // Narrow screens: cards flow below the text, so scrolling to the box is wanted.
+      paper.style.minHeight = "";
       if (draft && !draftFocused.current) {
         side.querySelector<HTMLTextAreaElement>("[data-draft-input]")?.focus();
         draftFocused.current = true;
@@ -437,17 +438,35 @@ export function DocView({ owner, repo, path, branch: branchParam }: { owner: str
     items.sort((a, b) => (a.want === b.want ? 0 : a.want < b.want ? -1 : 1));
     const gap = 10;
     const tops: number[] = [];
+    // The new-comment box (or the active card) stays next to its text;
+    // cards that would overlap it go below it, never above.
+    const ai = items.findIndex((it) => it.id === (draft ? "__draft" : activeId));
+    const fixed = ai >= 0 && Number.isFinite(items[ai].want) ? ai : -1;
+    const fTop = fixed >= 0 ? Math.max(0, items[fixed].want) : 0;
+    const fEnd = fixed >= 0 ? fTop + items[fixed].h + gap : 0;
     let y = 0;
     items.forEach((it, i) => {
-      const want = Number.isFinite(it.want) ? it.want : y;
-      tops[i] = Math.max(want, y);
-      y = tops[i] + it.h + gap;
+      if (i === fixed) { tops[i] = fTop; return; }
+      let t = Math.max(Number.isFinite(it.want) ? it.want : y, y);
+      if (fixed >= 0 && t < fEnd && t + it.h + gap > fTop) t = fEnd;
+      tops[i] = t;
+      y = Math.max(y, t + it.h + gap);
     });
-    const ai = items.findIndex((it) => it.id === (draft ? "__draft" : activeId));
-    if (ai >= 0 && Number.isFinite(items[ai].want)) {
-      tops[ai] = Math.max(0, items[ai].want);
-      for (let i = ai - 1; i >= 0; i--) tops[i] = Math.min(tops[i], tops[i + 1] - items[i].h - gap);
-      for (let i = ai + 1; i < items.length; i++) tops[i] = Math.max(tops[i], tops[i - 1] + items[i - 1].h + gap);
+    // Keep the cards within the document: near its end, pull them up just
+    // enough to fit; if there are more cards than the document can hold,
+    // they flow down and the page grows with them (below).
+    const docEnd = root.getBoundingClientRect().bottom - sideTop;
+    const order = items.map((_, i) => i).sort((a, b) => tops[a] - tops[b]);
+    let limit = docEnd;
+    for (let k = order.length - 1; k >= 0; k--) {
+      const i = order[k];
+      tops[i] = Math.min(tops[i], limit - items[i].h);
+      limit = tops[i] - gap;
+    }
+    let next = 0;
+    for (const i of order) {
+      tops[i] = Math.max(tops[i], next);
+      next = tops[i] + items[i].h + gap;
     }
     let bottom = 0;
     items.forEach((it, i) => {
@@ -455,6 +474,9 @@ export function DocView({ owner, repo, path, branch: branchParam }: { owner: str
       bottom = Math.max(bottom, tops[i] + it.h);
     });
     side.style.minHeight = `${bottom + 40}px`;
+    // More comments than document: grow the page so the cards stay next to it.
+    const paperTop = paper.getBoundingClientRect().top - sideTop;
+    paper.style.minHeight = bottom > docEnd ? `max(70vh, ${Math.ceil(bottom - paperTop + 48)}px)` : "";
 
     // Focus the new-comment box only once it sits next to its text;
     // preventScroll keeps the page where the user is (long documents).
