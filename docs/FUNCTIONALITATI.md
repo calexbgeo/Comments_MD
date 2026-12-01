@@ -63,7 +63,8 @@ Fiecare funcționalitate are un ID stabil (`F-01`, `F-02`, …). ID-urile nu se 
 | F-40 | Ordine stabilă a comentariilor, fără salturi când interacționezi | Comentarii | ✅ | 2026-12-01 | 8130e6f |
 | F-41 | Iconițe flat, alb-negru și gri, în loc de emoji | Interfață | ✅ | 2026-12-01 | 59f3432 |
 | F-42 | Link către RemarkMD Rules în metadatele comentariilor | Agenți AI | ✅ | 2026-12-01 | e9f5bbc |
-| F-43 | Import din Google Docs / Word (.docx) cu comentarii, în folderul ales | Proiecte | 🚧 | 2026-12-01 | d661266 |
+| F-43 | Import din Google Docs / Word (.docx) cu comentarii, în folderul ales | Proiecte | ✅ | 2026-12-01 | d661266, f36a726 |
+| F-44 | Rânduri noi (`<br>`) afișate în document | Interfață | ✅ | 2026-12-01 | f36a726 |
 | F-36 | Recuperarea comentariilor șterse din istoric | Comentarii | 💡 | — | — |
 | F-37 | Tabele vizuale în editor | Editare | 💡 | — | — |
 | F-38 | Sincronizare în timp real (fără Refresh) | Colaborare | 💡 | — | — |
@@ -109,11 +110,11 @@ Fiecare funcționalitate are un ID stabil (`F-01`, `F-02`, …). ID-urile nu se 
   - butonul **+** pe fiecare folder, pentru un document nou acolo.
 - **Commit:** ec634d6
 
-### F-43 · Import din Google Docs / Word, cu comentarii 🚧
+### F-43 · Import din Google Docs / Word, cu comentarii ✅
 - **Cerut (2026-12-01):** „Poți să explorezi dacă am avea cum să importăm documente din Google Docs împreună cu comentariile lui?” și apoi „Pune ca Import la nivel de proiect și să pot pune și folderul.”
-- **Implementat:** pe pagina proiectului, cardul „Importă din Google Docs sau Word”. Alegi fișierul .docx (din Google Docs: File → Download → Microsoft Word), apoi folderul (unul existent sau unul nou) și numele fișierului. Vezi câte comentarii s-au găsit înainte de import. „Importă” face un commit și deschide documentul. Pe fiecare folder din listă, la hover, apare și o iconiță de import. Conversia rulează în browser (`src/lib/docx.ts`, fără dependențe): titluri, liste, bold/italic, linkuri și tabele devin Markdown. Fiecare comentariu devine un thread pe textul exact comentat, cu răspunsurile lui; comentariile rezolvate rămân rezolvate.
-- **De știut:** cuprinsul se omite, iar imaginile nu se importă (apare „(imagine neimportată)”). Autorii importați apar ca `import:<nume>`, cu numele complet. Comentariile care încep la jumătatea unui cuvânt sunt extinse la cuvântul întreg. Importul direct din Google Drive (fără descărcarea .docx) nu e făcut: ar cere login Google.
-- **Commit:** d661266 (pe branch-ul `import-docx`, încă nepublicat pe `main`)
+- **Implementat:** pe pagina proiectului, cardul „Importă din Google Docs sau Word”. Alegi fișierul .docx (din Google Docs: File → Download → Microsoft Word), apoi folderul (unul existent sau unul nou) și numele fișierului. Vezi câte comentarii s-au găsit înainte de import. „Importă” face un commit și deschide documentul. Pe fiecare folder din listă, la hover, apare și o iconiță de import. Conversia rulează în browser (`src/lib/docx.ts`, fără dependențe): titluri, liste, bold/italic, linkuri și tabele devin Markdown. Fiecare comentariu devine un thread pe textul exact comentat, cu răspunsurile lui; comentariile rezolvate rămân rezolvate. După review-ul de cod (2026-12-01) s-au reparat: rândurile noi din paragraf și din celulele de tabel, paragrafele care încep cu „1. ” (fără backslash afișat), numerotarea scoasă în Word (nu mai devine listă), titlurile bold doar pe o parte, bold și italic lipite unul de altul, comentariile pe cuvinte cu `_`, comentariile care încep înaintea unui tabel sau se întind pe mai multe paragrafe ori celule (rămân ancorate), linkurile cu paranteze sau `|` în adresă, cratima neseparabilă și simbolurile din Word.
+- **De știut:** cuprinsul se omite, iar imaginile nu se importă (apare „(imagine neimportată)”). Autorii importați apar ca `import:<nume>`, cu numele complet. Comentariile care încep la jumătatea unui cuvânt sunt extinse la cuvântul întreg. Importul direct din Google Drive (fără descărcarea .docx) nu e făcut: ar cere login Google. Simbolurile din fonturile Symbol / Wingdings se importă cu codul lor, nu cu glifa afișată în Word. Unde bold-ul sau italicul n-ar fi interpretat corect, importul pune între ele un `<span></span>` gol, invizibil în pagină.
+- **Commit:** d661266 (PR #1), f36a726
 
 ---
 
@@ -285,6 +286,10 @@ Fiecare funcționalitate are un ID stabil (`F-01`, `F-02`, …). ID-urile nu se 
 - **De știut:** au rămas colorate butoanele principale (albastre), bifa „Rezolvat” (verde), butonul „Șterge toate comentariile” (roșu) și eticheta AI (mov).
 - **Commit:** 59f3432
 
+### F-44 · Rânduri noi (`<br>`) afișate în document ✅
+- **Implementat (din review-ul importului .docx):** un `<br>` scris în Markdown se afișează ca rând nou, în orice document, inclusiv într-o celulă de tabel. Înainte era eliminat, ca orice alt HTML, iar cuvintele de pe cele două rânduri se lipeau. Restul HTML-ului din documente e eliminat în continuare.
+- **Commit:** f36a726
+
 ### F-32 · Imagini din repo afișate în document ✅
 - **Implementat (fără cerere explicită):** imaginile din repo, inclusiv cele din repo-uri private, trec printr-un proxy (`/api/raw`). SVG-urile sunt excluse, din motive de securitate.
 - **Commit:** 97f4274
@@ -355,6 +360,7 @@ Cererile, în ordine cronologică, cu funcționalitățile la care au dus.
 | 2026-12-01 | Scenarii pentru ordinea comentariilor: aceeași linie, linii vecine, fără salturi la interacțiune | F-16, F-17, F-40 |
 | 2026-12-01 | Import din Google Docs cu comentarii: explorare, apoi conversia documentului „Propunere implementare V1.1” | F-43 |
 | 2026-12-01 | Import la nivel de proiect, cu alegerea folderului | F-43 |
+| 2026-12-01 | Reparația celor 10 probleme găsite la review-ul importului .docx, pe `main` | F-43, F-44 |
 
 ---
 
