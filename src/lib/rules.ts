@@ -64,7 +64,7 @@ the file:
 | \`threads[].id\` | Same id as the two anchors in the text |
 | \`threads[].quote\` | The commented text, as plain text (context if the text is deleted later) |
 | \`threads[].resolved\` | \`false\` = open, \`true\` = resolved; \`resolvedBy\` and \`resolvedAt\` say who and when |
-| \`comments[].author\` | GitHub login of the person (for agents: the person the agent works for) |
+| \`comments[].author\` | GitHub login of the person (for agents: the person the agent works for); \`import:<name>\` for comments imported from Google Docs / Word, whose authors have no GitHub account (\`authorName\` has their full name) |
 | \`comments[].authorName\` | Display name (optional) |
 | \`comments[].ai\` | **\`true\` when an AI agent wrote the comment** (shows the AI tag) |
 | \`comments[].editedAt\` | Set when the author edited the comment (optional) |

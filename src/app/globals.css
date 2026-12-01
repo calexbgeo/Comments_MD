@@ -222,6 +222,9 @@ ul.tree { list-style: none; margin: 0; padding: 0; }
 .tree-row .count { font-size: 12px; }
 .tree-row .newin { visibility: hidden; height: 22px; }
 .tree-row:hover .newin { visibility: visible; }
+.import-form { display: flex; flex-direction: column; gap: 10px; }
+.import-field { display: flex; align-items: center; gap: 10px; }
+.import-field > span { width: 90px; flex: none; color: var(--muted, #666); font-size: 14px; }
 
 /* ---------- start page ---------- */
 .landing { max-width: 880px; margin: 0 auto; padding: 56px 16px 48px; }

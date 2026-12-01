@@ -1,6 +1,8 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, qs, useMe } from "@/lib/client";
+import { serializeMdc } from "@/lib/mdc";
+import { docxToMdc, type DocxImport } from "@/lib/docx";
 import { TopBar } from "./TopBar";
 import { useRepo } from "./useRepo";
 
@@ -80,6 +82,69 @@ export function FilesView({ owner, repo, branch: branchParam }: { owner: string;
     }
   }
 
+  // Import a .docx (Google Docs / Word) with its comments into a chosen folder.
+  const folders = useMemo(
+    () => [...new Set((files ?? []).flatMap((f) => f.path.split("/").slice(0, -1).map((_, i, a) => a.slice(0, i + 1).join("/"))))].sort(),
+    [files],
+  );
+  const [imp, setImp] = useState<{ source: string; result: DocxImport } | null>(null);
+  const [impFolder, setImpFolder] = useState("");
+  const [impName, setImpName] = useState("");
+  const impRef = useRef<HTMLDivElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  function importIn(folder: string) {
+    setImpFolder(folder);
+    impRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    fileRef.current?.click();
+  }
+
+  async function pickDocx(e: React.ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    if (!f) return;
+    setErr(undefined);
+    setImp(null);
+    try {
+      const result = await docxToMdc(await f.arrayBuffer());
+      setImp({ source: f.name, result });
+      const base = f.name.replace(/\.docx$/i, "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase().replace(/[^a-z0-9.]+/g, "-").replace(/^-+|-+$/g, "");
+      setImpName(`${base || "document"}.md`);
+    } catch (x) {
+      setErr(`Nu am putut citi ${f.name}: ${(x as Error).message}`);
+    }
+  }
+
+  const impPath = (() => {
+    const folder = impFolder.trim().replace(/^\/+|\/+$/g, "");
+    let name = impName.trim().replace(/^\/+/, "");
+    if (name && !/\.(md|markdown)$/i.test(name)) name += ".md";
+    return name ? (folder ? `${folder}/${name}` : name) : "";
+  })();
+  const impExists = Boolean(files?.some((f) => f.path === impPath));
+
+  async function doImport(e: React.FormEvent) {
+    e.preventDefault();
+    if (!imp || !impPath || impExists) return;
+    setBusy(true);
+    setErr(undefined);
+    try {
+      await api("/api/file", {
+        method: "PUT",
+        body: JSON.stringify({
+          owner, repo, branch, path: impPath, sha: null,
+          content: serializeMdc(imp.result.doc),
+          message: `docs: import ${impPath} from ${imp.source}`,
+        }),
+      });
+      location.href = docHref(impPath);
+    } catch (x) {
+      setErr((x as Error).message);
+      setBusy(false);
+    }
+  }
+
   const crumbs = (<><span>/</span><span className="cur">{owner}/{repo}</span>{branch && <span className="tag">{branch}</span>}</>);
 
   return (
@@ -112,6 +177,7 @@ export function FilesView({ owner, repo, branch: branchParam }: { owner: string;
               storageKey={`mdc.tree.${owner}/${repo}`}
               docHref={docHref}
               onNewIn={info?.canPush ? newIn : undefined}
+              onImportIn={info?.canPush ? importIn : undefined}
             />
           )}
         </div>
@@ -121,6 +187,48 @@ export function FilesView({ owner, repo, branch: branchParam }: { owner: string;
             <form onSubmit={create} className="row">
               <input ref={newRef} className="text" placeholder="ex: docs/plan-q1.md" value={newPath} onChange={(e) => setNewPath(e.target.value)} />
               <button className="btn primary" disabled={busy || !newPath.trim()}>Creează</button>
+            </form>
+          </div>
+        )}
+        {info?.canPush && (
+          <div className="card" ref={impRef}>
+            <h2 style={{ margin: "0 0 4px", fontSize: 17 }}>Importă din Google Docs sau Word</h2>
+            <p className="muted" style={{ margin: "0 0 12px" }}>
+              În Google Docs: <b>File → Download → Microsoft Word (.docx)</b>. Comentariile și răspunsurile se păstrează, pe textul la care se referă.
+            </p>
+            <input ref={fileRef} type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden onChange={pickDocx} />
+            <form onSubmit={doImport} className="import-form">
+              <div className="row">
+                <button type="button" className="btn" onClick={() => fileRef.current?.click()}>
+                  <Icon name="upload" /> {imp ? "Alt fișier…" : "Alege fișierul .docx…"}
+                </button>
+                {imp && (
+                  <span className="muted">
+                    <b>{imp.source}</b>: {imp.result.stats.threads} comentarii, {imp.result.stats.comments} mesaje
+                    {imp.result.stats.unanchored > 0 && `, ${imp.result.stats.unanchored} fără text marcat`}
+                    {imp.result.stats.images > 0 && `, ${imp.result.stats.images} imagini neimportate`}
+                    {imp.result.stats.skippedToc && ", cuprinsul omis"}
+                  </span>
+                )}
+              </div>
+              <label className="import-field">
+                <span>Folder</span>
+                <input
+                  className="text" list="import-folders" placeholder="rădăcina repo-ului (sau scrie un folder nou, ex: docs/propuneri)"
+                  value={impFolder} onChange={(e) => setImpFolder(e.target.value)}
+                />
+                <datalist id="import-folders">{folders.map((f) => <option key={f} value={f} />)}</datalist>
+              </label>
+              <label className="import-field">
+                <span>Nume fișier</span>
+                <input className="text" placeholder="document.md" value={impName} onChange={(e) => setImpName(e.target.value)} />
+              </label>
+              <div className="row">
+                <span className="muted grow">
+                  {impPath && <>Se creează <code>{impPath}</code>{impExists && <b> — există deja, alege alt nume</b>}</>}
+                </span>
+                <button className="btn primary" disabled={busy || !imp || !impPath || impExists}>Importă</button>
+              </div>
             </form>
           </div>
         )}
