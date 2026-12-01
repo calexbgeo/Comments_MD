@@ -9,6 +9,7 @@ import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirro
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { MARKER_RE } from "@/lib/mdc";
 import { docTheme, livePreview } from "@/lib/livePreview";
+import { Icon } from "./Icon";
 
 /* ---------- comment anchors: atomic, nearly invisible; commented text highlighted ---------- */
 
@@ -141,7 +142,7 @@ const rawTheme = EditorView.theme({
 
 type BtnProps = {
   view: React.RefObject<EditorView | null>;
-  label: string;
+  label: React.ReactNode;
   title: string;
   fn: (v: EditorView) => boolean;
   style?: React.CSSProperties;
@@ -218,13 +219,13 @@ export function MdEditor({ initial, onChange }: { initial: string; onChange: (v:
         <Btn view={viewRef} label="H2" title="Titlu 2 (Ctrl/Cmd+Alt+2)" fn={(v) => setLinePrefix(v, "## ")} />
         <Btn view={viewRef} label="H3" title="Titlu 3 (Ctrl/Cmd+Alt+3)" fn={(v) => setLinePrefix(v, "### ")} />
         <span className="sep" />
-        <Btn view={viewRef} label="• Listă" title="Listă cu buline" fn={(v) => setLinePrefix(v, "- ")} />
-        <Btn view={viewRef} label="1. Listă" title="Listă numerotată" fn={(v) => setLinePrefix(v, "1. ")} />
-        <Btn view={viewRef} label="☐ Task" title="Listă de task-uri" fn={(v) => setLinePrefix(v, "- [ ] ")} />
-        <Btn view={viewRef} label="❝ Citat" title="Citat" fn={(v) => setLinePrefix(v, "> ")} />
+        <Btn view={viewRef} label={<><Icon name="list" size={14} /> Listă</>} title="Listă cu buline" fn={(v) => setLinePrefix(v, "- ")} />
+        <Btn view={viewRef} label={<><Icon name="listOrdered" size={14} /> Listă</>} title="Listă numerotată" fn={(v) => setLinePrefix(v, "1. ")} />
+        <Btn view={viewRef} label={<><Icon name="task" size={14} /> Task</>} title="Listă de task-uri" fn={(v) => setLinePrefix(v, "- [ ] ")} />
+        <Btn view={viewRef} label={<><Icon name="quote" size={14} /> Citat</>} title="Citat" fn={(v) => setLinePrefix(v, "> ")} />
         <span className="sep" />
-        <Btn view={viewRef} label="🔗 Link" title="Link (Ctrl/Cmd+K)" fn={insertLink} />
-        <Btn view={viewRef} label="</>" title="Cod inline" fn={(v) => toggleWrap(v, "`")} />
+        <Btn view={viewRef} label={<><Icon name="link" size={14} /> Link</>} title="Link (Ctrl/Cmd+K)" fn={insertLink} />
+        <Btn view={viewRef} label={<Icon name="code" size={14} />} title="Cod inline" fn={(v) => toggleWrap(v, "`")} />
         <div style={{ flex: 1 }} />
         <label className="row" style={{ fontSize: 13, gap: 4, color: "var(--muted)" }} title="Arată sursa Markdown brută">
           <input type="checkbox" checked={raw} onChange={toggleRaw} /> Markdown

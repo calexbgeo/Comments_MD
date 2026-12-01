@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { Icon } from "./Icon";
 
 export type FileItem = { path: string; size: number };
 
@@ -84,8 +85,8 @@ export function FileTree({ files, storageKey, docHref, onNewIn }: Props) {
         {d.folders.map((f) => (
           <li key={`d:${f.path}`} className="tree-folder">
             <div className="tree-row" style={{ paddingLeft: 8 + depth * 18 }} onClick={() => toggle(f.path)}>
-              <span className="caret">{isOpen(f.path) ? "▾" : "▸"}</span>
-              <span>{isOpen(f.path) ? "📂" : "📁"}</span>
+              <Icon className="caret" name={isOpen(f.path) ? "chevronDown" : "chevronRight"} size={14} />
+              <Icon name={isOpen(f.path) ? "folderOpen" : "folder"} />
               <span className="grow name">{f.name}</span>
               <span className="muted count">{f.count}</span>
               {onNewIn && (
@@ -94,7 +95,7 @@ export function FileTree({ files, storageKey, docHref, onNewIn }: Props) {
                   title={`Document nou în ${f.path}/`}
                   onClick={(e) => { e.stopPropagation(); onNewIn(f.path); }}
                 >
-                  +
+                  <Icon name="plus" size={14} />
                 </button>
               )}
             </div>
@@ -104,7 +105,7 @@ export function FileTree({ files, storageKey, docHref, onNewIn }: Props) {
         {d.files.map((f) => (
           <li key={`f:${f.path}`}>
             <Link className="tree-row file" style={{ paddingLeft: 8 + depth * 18 + 18 }} href={docHref(f.path)}>
-              <span>📄</span>
+              <Icon name="file" />
               <span className="grow name">{f.path.split("/").pop()}</span>
               <span className="muted count">{(f.size / 1024).toFixed(1)} KB</span>
             </Link>

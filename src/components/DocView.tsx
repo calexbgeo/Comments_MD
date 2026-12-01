@@ -12,6 +12,7 @@ import { TopBar } from "./TopBar";
 import { useRepo } from "./useRepo";
 import { ThreadCard } from "./ThreadCard";
 import { MdEditor } from "./MdEditor";
+import { Icon } from "./Icon";
 
 type Loaded = { raw: string; sha: string | null; doc: MdcDoc; parseError?: string };
 type Pending = { range: Range; start: number; end: number; quote: string; top: number; inCode?: boolean };
@@ -527,21 +528,21 @@ export function DocView({ owner, repo, path, branch: branchParam }: { owner: str
       <div className="doctoolbar">
         {mode === "view" ? (
           <>
-            <button className="btn small" onClick={refresh} disabled={busy || !!old} title="Trage ultimele modificări și comentarii din GitHub">↻ Refresh</button>
-            {canWrite && <button className="btn small" onClick={startEdit} disabled={busy || !cur}>✎ Editează</button>}
+            <button className="btn small" onClick={refresh} disabled={busy || !!old} title="Trage ultimele modificări și comentarii din GitHub"><Icon name="refresh" /> Refresh</button>
+            {canWrite && <button className="btn small" onClick={startEdit} disabled={busy || !cur}><Icon name="edit" /> Editează</button>}
             <button
               className={`btn small${listOpen ? " primary" : ""}`}
               onClick={() => { setListOpen(!listOpen); setHistory(null); setOld(null); }}
               title="Lista tuturor comentariilor, inclusiv cele rezolvate și cele vechi"
             >
-              💬 Toate comentariile ({threads.length})
+              <Icon name="comment" /> Toate comentariile ({threads.length})
             </button>
             <button className={`btn small${history ? " primary" : ""}`} onClick={() => { setListOpen(false); if (history) { setHistory(null); setOld(null); } else loadHistory(); }}>
-              🕘 Istoric versiuni
+              <Icon name="history" /> Istoric versiuni
             </button>
             {canWrite && threads.length > 0 && (
               <button className="btn small danger" onClick={deleteAll} disabled={busy || !cur} title="Șterge toate comentariile și ancorele lor din document">
-                🗑 Șterge toate comentariile
+                <Icon name="trash" /> Șterge toate comentariile
               </button>
             )}
             <label className="row" style={{ fontSize: 13, gap: 4 }}>
@@ -596,7 +597,7 @@ export function DocView({ owner, repo, path, branch: branchParam }: { owner: str
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={startDraft}
                 >
-                  {pending.inCode ? "🚫" : "💬"}
+                  <Icon name={pending.inCode ? "ban" : "comment"} size={18} />
                 </button>
               )}
             </div>
@@ -684,7 +685,7 @@ export function DocView({ owner, repo, path, branch: branchParam }: { owner: str
               ))}
               {shown && visibleThreads.length === 0 && !draft && (
                 <p className="muted" style={{ fontSize: 13 }}>
-                  {canWrite ? "Selectează un text din document și apasă 💬 ca să adaugi un comentariu." : "Niciun comentariu."}
+                  {canWrite ? <>Selectează un text din document și apasă <Icon name="comment" size={13} style={{ verticalAlign: "-2px" }} /> ca să adaugi un comentariu.</> : "Niciun comentariu."}
                 </p>
               )}
             </>

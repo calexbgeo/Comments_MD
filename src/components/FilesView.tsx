@@ -5,6 +5,7 @@ import { TopBar } from "./TopBar";
 import { useRepo } from "./useRepo";
 
 import { FileTree, type FileItem } from "./FileTree";
+import { Icon } from "./Icon";
 
 export function FilesView({ owner, repo, branch: branchParam }: { owner: string; repo: string; branch?: string }) {
   const me = useMe();
@@ -100,7 +101,7 @@ export function FilesView({ owner, repo, branch: branchParam }: { owner: string;
         <div className="card">
           <div className="row" style={{ marginBottom: 8 }}>
             <h1 className="title" style={{ margin: 0, flex: 1 }}>Documente Markdown</h1>
-            <button className="btn small" onClick={load}>↻ Refresh</button>
+            <button className="btn small" onClick={load}><Icon name="refresh" /> Refresh</button>
           </div>
           {files === null && !err && <p className="muted">Se încarcă…</p>}
           {empty && <p className="muted">Repo-ul e gol (sau branch-ul nu există încă). Creează primul document mai jos.</p>}

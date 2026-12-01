@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/client";
+import { Icon } from "./Icon";
 
 export type AccessibleRepo = {
   fullName: string;
@@ -65,14 +66,14 @@ export function RepoPicker({ connected, busyRepo, onConnect }: Props) {
               <div className="grow">
                 <div>
                   <b>{r.fullName}</b>{" "}
-                  {r.private && <span className="tag">🔒 privat</span>}{" "}
+                  {r.private && <span className="tag"><Icon name="lock" size={11} /> privat</span>}{" "}
                   {!r.canPush && <span className="tag" title="Poți citi, dar nu poți salva comentarii">doar citire</span>}{" "}
                   {r.archived && <span className="tag">arhivat</span>}
                 </div>
                 {r.description && <div className="muted desc">{r.description}</div>}
               </div>
               {isConnected ? (
-                <span className="muted" style={{ fontSize: 13 }}>✓ Conectat</span>
+                <span className="muted" style={{ fontSize: 13 }}><Icon name="check" size={14} /> Conectat</span>
               ) : (
                 <button className="btn small" disabled={busyRepo !== null} onClick={() => onConnect(r)}>
                   {busyRepo === r.fullName ? "Se conectează…" : "Conectează"}

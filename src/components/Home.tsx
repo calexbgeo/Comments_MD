@@ -5,6 +5,7 @@ import { api, loadProjects, parseRepoInput, saveProjects, useMe, type Project } 
 import { TopBar } from "./TopBar";
 import { Landing } from "./Landing";
 import { RepoPicker, type AccessibleRepo } from "./RepoPicker";
+import { Icon } from "./Icon";
 
 type RepoInfo = { fullName: string; defaultBranch: string; canPush: boolean; private: boolean };
 
@@ -100,10 +101,10 @@ export function Home({ error }: { error?: string }) {
           <ul className="list">
             {projects.map((p) => (
               <li key={`${p.owner}/${p.repo}`}>
-                <span>📁</span>
+                <Icon name="repo" className="lead-icon" />
                 <div className="grow">
                   <Link href={`/p/${p.owner}/${p.repo}?branch=${encodeURIComponent(p.branch)}`}><b>{p.owner}/{p.repo}</b></Link>{" "}
-                  <span className="tag">{p.branch}</span>{p.private && <span className="tag" title="Repo privat"> 🔒 privat</span>}
+                  <span className="tag">{p.branch}</span>{p.private && <span className="tag" title="Repo privat"><Icon name="lock" size={11} /> privat</span>}
                 </div>
                 <button className="btn ghost small" onClick={() => remove(p)}>Deconectează</button>
               </li>
@@ -122,7 +123,7 @@ export function Home({ error }: { error?: string }) {
           />
           <div style={{ marginTop: 12 }}>
             <button className="btn ghost small" onClick={() => setManual(!manual)}>
-              {manual ? "▾" : "▸"} Alt repo (după link) sau alt branch
+              <Icon name={manual ? "chevronDown" : "chevronRight"} size={14} /> Alt repo (după link) sau alt branch
             </button>
           </div>
           {manual && (

@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { displayName, isAiComment, isAiResolved, type Thread } from "@/lib/mdc";
 import { fmtDate } from "@/lib/client";
+import { Icon } from "./Icon";
 
 type Props = {
   thread: Thread;
@@ -48,16 +49,16 @@ export function ThreadCard({
           <div style={{ flex: 1 }} />
           {canWrite && (thread.resolved ? (
             <button className="btn ghost small" disabled={busy} onClick={stop(() => onResolve(false))}>
-              ↺ Redeschide
+              <Icon name="reopen" /> Redeschide
             </button>
           ) : (
             <button className="btn ghost small" title="Marchează ca rezolvat" disabled={busy} onClick={stop(() => onResolve(true))}>
-              ✓ Resolve
+              <Icon name="check" /> Resolve
             </button>
           ))}
           {canWrite && (
             <button className="btn ghost small" title="Șterge tot thread-ul" disabled={busy} onClick={stop(onDeleteThread)}>
-              🗑
+              <Icon name="trash" />
             </button>
           )}
         </div>
@@ -78,7 +79,7 @@ export function ThreadCard({
               {canWrite && editing?.id !== c.id && (
                 <span className="cacts">
                   {own && (
-                    <button className="btn ghost tiny" title="Editează comentariul" disabled={busy} onClick={stop(() => setEditing({ id: c.id, text: c.body }))}>✎</button>
+                    <button className="btn ghost tiny" title="Editează comentariul" disabled={busy} onClick={stop(() => setEditing({ id: c.id, text: c.body }))}><Icon name="edit" size={14} /></button>
                   )}
                   <button
                     className="btn ghost tiny"
@@ -86,7 +87,7 @@ export function ThreadCard({
                     disabled={busy}
                     onClick={stop(() => (i === 0 ? onDeleteThread() : onDeleteComment(c.id)))}
                   >
-                    🗑
+                    <Icon name="trash" size={14} />
                   </button>
                 </span>
               )}
@@ -117,7 +118,7 @@ export function ThreadCard({
       })}
       {thread.resolved && (
         <div className="when" style={{ marginTop: 8, color: "var(--ok)" }}>
-          ✓ Rezolvat{thread.resolvedBy ? ` de ${thread.resolvedBy.replace(/^agent:/, "")}` : ""}
+          <Icon name="check" size={13} style={{ verticalAlign: "-2px" }} /> Rezolvat{thread.resolvedBy ? ` de ${thread.resolvedBy.replace(/^agent:/, "")}` : ""}
           {isAiResolved(thread) && <span className="agent">AI</span>}
           {thread.resolvedAt ? ` · ${fmtDate(thread.resolvedAt)}` : ""}
         </div>
